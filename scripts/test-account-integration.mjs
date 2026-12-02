@@ -4,6 +4,13 @@ import { createServer } from "node:http";
 import { spawn } from "node:child_process";
 
 const userId = "ba725388-d67a-4c88-88e4-94ade95245bc";
+const runs = new Map();
+const oldCloudRow = {
+  id: "cloud-old", story_id: "retired-story", choice_ids: [],
+  updated_at: "2026-12-02T14:42:00+00:00",
+};
+let exposeOldCloud = false;
+let rpcCalls = 0;
 let refreshes = 0,
   logouts = 0;
 const mock = createServer(async (req, res) => {
@@ -45,15 +52,15 @@ const mock = createServer(async (req, res) => {
   }
   if (req.url === "/rest/v1/rpc/sync_journeys") {
     assert.equal(req.headers.authorization, "Bearer valid-access");
-    return send(
-      200,
-      data.records.map((r) => ({
-        id: r.id,
-        story_id: r.storyId,
-        choice_ids: r.choiceIds,
-        updated_at: new Date().toISOString(),
-      })),
-    );
+    rpcCalls++;
+    for (const r of data.records) {
+      assert.equal(r.storyId, "a-window-of-her-own");
+      runs.set(r.id, {
+        id: r.id, story_id: r.storyId, choice_ids: r.choiceIds,
+        updated_at: "2026-12-02T14:42:00+00:00",
+      });
+    }
+    return send(200, [...runs.values(), ...(exposeOldCloud ? [oldCloudRow] : [])]);
   }
   return send(404, {});
 });
@@ -185,6 +192,32 @@ try {
   );
   assert.equal(sync.status, 200);
   assert.equal((await sync.json()).records[0].id, "test-run");
+  const oldBatch = [
+    { id: "good-with-legacy", storyId: "a-window-of-her-own", choiceIds: [], updatedAt: "2026-12-02T22:42:00+08:00" },
+    { id: "retired", storyId: "old-edition", choiceIds: [], updatedAt: "2026-12-02T22:42:00+08:00" },
+    { id: "bad-shape" },
+  ];
+  const callsBeforeOldTab = rpcCalls;
+  assert.equal((await post("/api/journeys", { userId, records: oldBatch }, { cookie })).status, 400);
+  assert.equal(rpcCalls, callsBeforeOldTab); // Old JS will not erase its local data.
+  exposeOldCloud = true;
+  const partial = await post("/api/journeys", { userId, records: oldBatch, recoveryVersion: 1 }, { cookie });
+  assert.equal(partial.status, 200);
+  const synced = await partial.json();
+  assert.deepEqual(synced.rejected, [{ index: 1, reason: "unknown_story" }, { index: 2, reason: "invalid_format" }]);
+  assert.equal(synced.unavailableCloudCount, 1);
+  assert.deepEqual(synced.records.map((r) => r.id), ["test-run", "good-with-legacy"]);
+  assert.equal(synced.records[1].updatedAt, "2026-12-02T14:42:00.000Z");
+
+  // A newly signed-in client sends no local records yet still receives the server's list.
+  const otherDevice = await post("/api/auth/verify", { phone, token: "012345" });
+  assert.equal(otherDevice.status, 200);
+  const otherCookie = otherDevice.headers.getSetCookie().map((c) => c.split(";")[0]).join("; ");
+  const restored = await post("/api/journeys", { userId, records: [], recoveryVersion: 1 }, { cookie: otherCookie });
+  assert.equal(restored.status, 200);
+  assert.deepEqual((await restored.json()).records, synced.records);
+  const repeated = await post("/api/journeys", { userId, records: [oldBatch[0]], recoveryVersion: 1 }, { cookie: otherCookie });
+  assert.deepEqual((await repeated.json()).records, synced.records);
   const renewed = await fetch(base + "/api/auth/status", {
     headers: {
       cookie: "herpara-access=expired; herpara-refresh=valid-refresh",
@@ -210,7 +243,7 @@ try {
       .every((c) => /Expires=Thu, 01 Jan 1970/i.test(c)),
   );
   console.log(
-    "Account HTTP integration passed: OTP, validation, CSRF, cookie session, refresh, cloud sync, hook rejection and logout. No real SMS sent.",
+    "Account HTTP integration passed: simulated OTP, session isolation, mixed batches, old tab protection, fresh-client restore and idempotent sync. No real SMS sent.",
   );
 } finally {
   app.kill();
