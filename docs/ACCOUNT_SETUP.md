@@ -35,3 +35,9 @@
 上线还须检查：错误/过期验证码、频繁重发、刷新及过期 token 续期、退出登录、A/B 账号隔离、游客记录主动导入、两设备续读、断网重连同步。真实短信未配置时只验证本地模拟链路，不把模拟结果称为真实短信验收。
 
 参考：[Supabase SMS Hook](https://supabase.com/docs/guides/auth/auth-hooks/send-sms-hook)、[阿里云个人开发者接入](https://help.aliyun.com/zh/pnvs/use-cases/sms-verify-for-individual-developers)、[SendSmsVerifyCode API](https://help.aliyun.com/en/pnvs/developer-reference/api-dypnsapi-2017-05-25-sendsmsverifycode)。
+
+## 旧记录兼容与恢复
+
+- 同步只提交当前目录能还原的记录。接口保留原有会话／账号校验，按条校验并返回 `rejected`（原批次索引和错误类别）；不回传异常内容。旧云端记录不会被删除，当前不能还原的数量通过 `unavailableCloudCount` 提示。
+- 无法读取的本机记录先备份到同一设备、同一网址、同一账号范围的恢复区；备份写失败时不覆盖原缓存。未来故事目录恢复兼容后，会重新检查并尽可能续读。不能承诺未知选项自动对照或跨网址找回旧缓存。
+- 游客记录仍由用户手动导入。已有较长进度不被旧分支回退，分叉路径另存；重复导入相同路径不会重复新增。未识别的游客记录仍在原设备。测试切换账户时检查记录与恢复提示均隔离。
