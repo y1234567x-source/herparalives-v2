@@ -3,10 +3,44 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import {
   LIBRARY_KEY,
   parseLibrary,
-  upsertJourney,
   type JourneyRecord,
 } from "./local-library";
 import { sampleStory } from "../content/stories/sample";
+import { storyCatalog } from "../content/stories/catalog";
+import { combineRecovery, mergeGuestJourneys, readJourneyCache, writeJourneyCache } from "./journey-cache";
+import { z } from "zod";
+
+const stories = storyCatalog.map(({ story }) => story);
+const keyFor = (owner?: string) => owner ? LIBRARY_KEY + ":" + owner : LIBRARY_KEY;
+const syncMeta = z.object({
+  rejected: z.array(z.object({ index: z.number().int().nonnegative() })).default([]),
+  unavailableCloudCount: z.number().int().nonnegative().default(0),
+});
+const recoveryNotice = (count: number) =>
+  count > 0 ? `；${count} 条旧记录保留在本机，待恢复` : "";
+
+function readGuests() {
+  const result = readJourneyCache(localStorage, keyFor(), stories);
+  if (result.records.length || localStorage.getItem(keyFor()) !== null) return result;
+  const raw = localStorage.getItem("herparalives-v2-sample");
+  if (!raw) return result;
+  try {
+    const legacy = JSON.parse(raw);
+    const record = {
+      id: "legacy-record",
+      storyId: legacy.storyId ?? sampleStory.id,
+      choiceIds: legacy.choices,
+      updatedAt: legacy.completedAt,
+    };
+    const testCache = { getItem: (key: string) => key === keyFor() ? JSON.stringify([record]) : null,
+      setItem: () => {} };
+    const migrated = readJourneyCache(testCache, keyFor(), stories);
+    return { records: migrated.records, recovery: combineRecovery(result.recovery, migrated.recovery) };
+  } catch {
+    return { ...result, recovery: combineRecovery(result.recovery, [{ unreadableLegacyCache: raw }]) };
+  }
+}
+
 
 export function useJourneyLibrary(userId?: string) {
   const [library, setLibrary] = useState<JourneyRecord[]>([]);
@@ -16,8 +50,9 @@ export function useJourneyLibrary(userId?: string) {
   const active = useRef<{
     owner?: string;
     records: JourneyRecord[];
+    recovery: unknown[];
     version: number;
-  }>({ records: [], version: 0 });
+  }>({ records: [], recovery: [], version: 0 });
   const inFlight = useRef(false);
   const rerun = useRef(false);
   const mounted = useRef(true);
@@ -27,20 +62,14 @@ export function useJourneyLibrary(userId?: string) {
       mounted.current = false;
     };
   }, []);
-  const write = useCallback((records: JourneyRecord[]) => {
-    active.current = {
-      ...active.current,
-      records,
-      version: active.current.version + 1,
-    };
+  const write = useCallback((incoming: JourneyRecord[]) => {
+    const records = incoming.slice(0, 100);
+    const recovery = combineRecovery(active.current.recovery, incoming.slice(100));
+    active.current = { ...active.current, records, recovery, version: active.current.version + 1 };
     setLibrary(records);
     try {
-      localStorage.setItem(
-        active.current.owner
-          ? LIBRARY_KEY + ":" + active.current.owner
-          : LIBRARY_KEY,
-        JSON.stringify(records),
-      );
+      writeJourneyCache(localStorage, keyFor(active.current.owner), records, recovery);
+      if (!active.current.owner) setStatus("记录保存在这台设备" + recoveryNotice(recovery.length));
     } catch {
       setStatus("本机存储不可用，请保持页面打开并联网同步。");
     }
@@ -49,40 +78,22 @@ export function useJourneyLibrary(userId?: string) {
 
   useEffect(() => {
     let records: JourneyRecord[] = [];
+    let recovery: unknown[] = [];
+    let storageFailed = false;
     try {
-      records = parseLibrary(
-        localStorage.getItem(userId ? LIBRARY_KEY + ":" + userId : LIBRARY_KEY),
-      );
-      // Migrate the original guest sample once. Never attach it to an account automatically.
-      if (!userId && !records.length) {
-        const raw = localStorage.getItem("herparalives-v2-sample");
-        if (raw) {
-          const legacy = JSON.parse(raw);
-          records = parseLibrary(
-            JSON.stringify([
-              {
-                id: "legacy-record",
-                storyId: legacy.storyId ?? sampleStory.id,
-                choiceIds: legacy.choices,
-                updatedAt: legacy.completedAt,
-              },
-            ]),
-          );
-        }
-      }
-      setGuestCount(
-        userId ? parseLibrary(localStorage.getItem(LIBRARY_KEY)).length : 0,
-      );
+      ({ records, recovery } = userId ? readJourneyCache(localStorage, keyFor(userId), stories) : readGuests());
     } catch {
-      /* Guest play remains available without localStorage. */
+      storageFailed = true;
     }
-    active.current = {
-      owner: userId,
-      records,
-      version: active.current.version + 1,
-    };
+    try {
+      setGuestCount(userId ? readGuests().records.length : 0);
+    } catch {
+      setGuestCount(0);
+    }
+    active.current = { owner: userId, records, recovery, version: active.current.version + 1 };
     setLibrary(records);
-    setStatus(userId ? "正在同步云端记录…" : "记录保存在这台设备");
+    setStatus(storageFailed ? "本机存储不可用，请保持页面打开并联网同步。"
+      : (userId ? "正在同步云端记录…" : "记录保存在这台设备") + recoveryNotice(recovery.length));
     setRevision((v) => v + 1);
   }, [userId]);
 
@@ -101,6 +112,7 @@ export function useJourneyLibrary(userId?: string) {
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
           userId: snapshot.owner,
+          recoveryVersion: 1,
           records: snapshot.records,
         }),
         signal: AbortSignal.timeout(15000),
@@ -118,18 +130,24 @@ export function useJourneyLibrary(userId?: string) {
       if (!Array.isArray(data.records)) throw new Error("Invalid cloud response");
       const records = parseLibrary(JSON.stringify(data.records));
       if (records.length !== data.records.length) throw new Error("Invalid cloud records");
-      // Applying a server response must not schedule an endless write/sync cycle.
-      active.current = { ...active.current, records };
-      setLibrary(records);
+      const { rejected, unavailableCloudCount } = syncMeta.parse(data);
+      if (rejected.some(({ index }) => index >= snapshot.records.length)) throw new Error("Invalid rejected indexes");
+      const recovery = combineRecovery(snapshot.recovery, rejected.map(({ index }) => snapshot.records[index]));
+      const cloudNotice = unavailableCloudCount ? `；${unavailableCloudCount} 条云端旧记录待恢复` : "";
+      // Preserve rejected local records before putting the server's list in the active cache.
+      let stored = true;
       try {
-        localStorage.setItem(
-          LIBRARY_KEY + ":" + snapshot.owner,
-          JSON.stringify(records),
-        );
+        writeJourneyCache(localStorage, keyFor(snapshot.owner), records, recovery);
       } catch {
-        /* Cloud copy is safe. */
+        stored = false;
       }
-      setStatus("已同步到账号");
+      // Applying a server response must not schedule an endless write/sync cycle.
+      active.current = { ...active.current, records, recovery };
+      setLibrary(records);
+      setStatus(stored
+        ? "已同步到账号" + recoveryNotice(recovery.length) + cloudNotice
+        : "有效记录已同步到账号；本机存储不可用，未覆盖原缓存" + cloudNotice);
+
     } catch {
       if (mounted.current && active.current.owner === snapshot.owner)
         setStatus("同步未完成，记录仍保存在本机。联网后可重试。");
@@ -179,29 +197,18 @@ export function useJourneyLibrary(userId?: string) {
         .sort((a, b) => b.choiceIds.length - a.choiceIds.length)[0];
       record = { ...record, id: matching?.id ?? crypto.randomUUID() };
     }
-    write(upsertJourney(records, record));
+    write([record, ...records.filter((r) => r.id !== record.id)]);
     return record.id;
   };
   const importGuest = () => {
     if (!active.current.owner) return;
     try {
-      const guests = parseLibrary(localStorage.getItem(LIBRARY_KEY));
-      // Cloud merge preserves longer and diverging routes even for shared legacy IDs.
-      let records = active.current.records;
-      for (let guest of guests) {
-        if (
-          records.some(
-            (r) =>
-              r.storyId === guest.storyId &&
-              JSON.stringify(r.choiceIds) === JSON.stringify(guest.choiceIds),
-          )
-        )
-          continue;
-        if (records.some((r) => r.id === guest.id))
-          guest = { ...guest, id: crypto.randomUUID() };
-        records = upsertJourney(records, guest);
+      const { records: guests, recovery } = readGuests();
+      // Guest data never disappears from this device as a side effect of importing.
+      write(mergeGuestJourneys(active.current.records, guests, () => crypto.randomUUID()));
+      if (recovery.length) {
+        setStatus("有效游客记录将同步；其他游客旧记录仍留在这台设备。");
       }
-      write(records);
       setGuestCount(0);
     } catch {
       setStatus("暂时无法读取游客记录。");
