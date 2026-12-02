@@ -1,0 +1,45 @@
+import "server-only";
+import { AlipaySdk } from "alipay-sdk";
+import { z } from "zod";
+import { SANDBOX_GATEWAY } from "@/lib/alipay-sandbox";
+import { privateRest } from "./personal-reflection-store";
+
+const order = z.object({
+  id: z.uuid(), merchant_number: z.string().regex(/^HPL[0-9a-f]{32}$/u),
+  amount_fen: z.number().int().min(1).max(100000), status: z.enum(["pending", "paid"]),
+});
+
+export function sandboxConfig() {
+  if (process.env.ALIPAY_SANDBOX_ENABLED !== "true" || process.env.VERCEL_ENV === "production") return undefined;
+  const appId = process.env.ALIPAY_SANDBOX_APP_ID?.trim() ?? "";
+  const sellerId = process.env.ALIPAY_SANDBOX_SELLER_ID?.trim() ?? "";
+  const privateKey = process.env.ALIPAY_SANDBOX_PRIVATE_KEY?.replace(/\\n/g, "\n").trim();
+  const alipayPublicKey = process.env.ALIPAY_SANDBOX_ALIPAY_PUBLIC_KEY?.replace(/\\n/g, "\n").trim();
+  const amount = Number(process.env.ALIPAY_SANDBOX_PRICE_FEN);
+  const origin = new URL(process.env.ALIPAY_SANDBOX_ORIGIN ?? "");
+  if (!/^\d{12,32}$/u.test(appId) || !/^\d{12,32}$/u.test(sellerId) || !privateKey || !alipayPublicKey ||
+      !Number.isInteger(amount) || amount < 1 || amount > 100000 ||
+      origin.protocol !== "https:" || origin.username || origin.password || origin.pathname !== "/" ||
+      origin.search || origin.hash) throw new Error("Alipay sandbox configuration unavailable");
+  return { appId, sellerId, amount, origin: origin.origin,
+    client: new AlipaySdk({ appId, privateKey, alipayPublicKey, keyType: "PKCS8", signType: "RSA2", gateway: SANDBOX_GATEWAY }) };
+}
+
+export async function createSandboxOrder(owner: string, requestId: string, amount: number) {
+  const data = await privateRest("rpc/create_alipay_sandbox_order", "POST", {
+    account_id: owner, client_request_id: requestId, cents: amount,
+  });
+  return order.parse(data);
+}
+
+export async function readSandboxOrder(owner: string, id: string) {
+  const query = new URLSearchParams({ select: "id,merchant_number,amount_fen,status", user_id: "eq." + owner, id: "eq." + id, limit: "1" });
+  return z.array(order).max(1).parse(await privateRest("alipay_sandbox_orders?" + query))[0];
+}
+
+export async function settleSandboxOrder(notice: { merchantNumber: string; tradeNumber: string; amountFen: number }) {
+  const result = await privateRest("rpc/settle_alipay_sandbox_order", "POST", {
+    merchant_no: notice.merchantNumber, provider_no: notice.tradeNumber, cents: notice.amountFen,
+  });
+  return z.enum(["paid", "duplicate", "rejected"]).parse(result);
+}
