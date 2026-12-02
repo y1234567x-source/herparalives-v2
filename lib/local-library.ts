@@ -14,7 +14,7 @@ export const recordSchema = z.object({
   id: z.string().min(1).max(100),
   storyId: z.string().min(1).max(100),
   choiceIds: z.array(z.string().max(100)).max(40),
-  updatedAt: z.string().datetime(),
+  updatedAt: z.string().datetime({ offset: true }),
 });
 export type JourneyRecord = z.infer<typeof recordSchema>;
 
@@ -36,25 +36,47 @@ export function upsertJourney(records: JourneyRecord[], record: JourneyRecord) {
   return [record, ...records.filter((r) => r.id !== record.id)].slice(0, 100);
 }
 
-export function restoreJourney(
-  record: JourneyRecord,
-  stories: Story[],
-): { story: Story; choices: StoryOption[] } | undefined {
+export type JourneyRecoveryReason = "invalid_format" | "unknown_story" | "unknown_choice" | "path_mismatch";
+
+function restoreJourneyResult(record: JourneyRecord, stories: Story[]):
+  | { story: Story; choices: StoryOption[] }
+  | { reason: Exclude<JourneyRecoveryReason, "invalid_format"> } {
   const story = stories.find((s) => s.id === record.storyId);
-  if (!story) return undefined;
+  if (!story) return { reason: "unknown_story" };
   const choices: StoryOption[] = [];
-  // 按故事图逐屏还原：选项可能通过 next 跳到别的岔路，不能假设顺序线性。
   let current = firstFork(story);
   for (const id of record.choiceIds) {
-    if (!current) return undefined;
+    if (!current) return { reason: "path_mismatch" };
     const option = current.fork.options.find((o) => o.id === id);
-    if (!option) return undefined;
+    if (!option) {
+      const known = story.chapters.some((c) => c.forks.some((f) => f.options.some((o) => o.id === id)));
+      return { reason: known ? "path_mismatch" : "unknown_choice" };
+    }
     choices.push(option);
-    current = option.next
-      ? findFork(story, option.next)
-      : linearNext(story, current);
+    current = option.next ? findFork(story, option.next) : linearNext(story, current);
   }
   return { story, choices };
+}
+
+export function restoreJourney(record: JourneyRecord, stories: Story[]) {
+  const result = restoreJourneyResult(record, stories);
+  return "reason" in result ? undefined : result;
+}
+
+export function partitionJourneys(items: unknown[], stories: Story[]) {
+  const records: JourneyRecord[] = [];
+  const rejected: Array<{ index: number; reason: JourneyRecoveryReason }> = [];
+  items.forEach((item, index) => {
+    const parsed = recordSchema.safeParse(item);
+    if (!parsed.success) {
+      rejected.push({ index, reason: "invalid_format" });
+      return;
+    }
+    const restored = restoreJourneyResult(parsed.data, stories);
+    if ("reason" in restored) rejected.push({ index, reason: restored.reason });
+    else records.push(parsed.data);
+  });
+  return { records, rejected };
 }
 
 export function summarizeLibrary(records: JourneyRecord[], stories: Story[]) {
