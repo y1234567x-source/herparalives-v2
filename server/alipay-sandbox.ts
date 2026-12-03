@@ -9,8 +9,10 @@ const order = z.object({
   amount_fen: z.number().int().min(1).max(100000), status: z.enum(["pending", "paid"]),
 });
 
-export function sandboxConfig() {
-  if (process.env.ALIPAY_SANDBOX_ENABLED !== "true" || process.env.VERCEL_ENV === "production") return undefined;
+export function sandboxConfig(verifyOnly = false) {
+  if (process.env.VERCEL_ENV === "production") return undefined;
+  const preflight = process.env.ALIPAY_SANDBOX_PREFLIGHT_ONLY === "true";
+  if (preflight ? !verifyOnly : process.env.ALIPAY_SANDBOX_ENABLED !== "true") return undefined;
   const appId = process.env.ALIPAY_SANDBOX_APP_ID?.trim() ?? "";
   const sellerId = process.env.ALIPAY_SANDBOX_SELLER_ID?.trim() ?? "";
   const privateKey = process.env.ALIPAY_SANDBOX_PRIVATE_KEY?.replace(/\\n/g, "\n").trim();
@@ -35,7 +37,7 @@ export function sandboxConfig() {
     // Hosted previews should fail closed if a provider-accessible receiver is missing.
     throw new Error("Alipay sandbox notification URL is required");
   }
-  return { appId, sellerId, amount, origin: origin.origin, notifyUrl,
+  return { appId, sellerId, amount, origin: origin.origin, notifyUrl, preflight,
     client: new AlipaySdk({ appId, privateKey, alipayPublicKey, keyType: "PKCS8", signType: "RSA2", gateway: SANDBOX_GATEWAY }) };
 }
 
