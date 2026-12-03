@@ -3,6 +3,7 @@ import { createSign, generateKeyPairSync } from "node:crypto";
 import { createServer } from "node:http";
 import { spawn } from "node:child_process";
 
+const preflight = process.argv.includes("--preflight");
 const owner = "ba725388-d67a-4c88-88e4-94ade95245bc";
 const other = "ba725388-d67a-4c88-88e4-94ade95245bd";
 const id = "038f40fa-c6d0-4b62-9124-5b1df990362c";
@@ -15,6 +16,7 @@ const keys = generateKeyPairSync("rsa", { modulusLength: 2048, privateKeyEncodin
   publicKeyEncoding: { type: "spki", format: "pem" } });
 let status = "pending";
 let settleCalls = 0;
+let orderCalls = 0;
 const mock = createServer(async (req, res) => {
   const send = (code, body) => {
     res.writeHead(code, { "Content-Type": "application/json" });
@@ -36,6 +38,7 @@ const mock = createServer(async (req, res) => {
   for await (const chunk of req) raw += chunk;
   const body = JSON.parse(raw);
   if (url.pathname === "/rest/v1/rpc/create_alipay_sandbox_order") {
+    orderCalls++;
     assert.deepEqual(body, { account_id: owner, client_request_id: requestId, cents: 125 });
     return send(200, o);
   }
@@ -55,7 +58,7 @@ await new Promise((resolve) => spare.close(resolve));
 const base = "http://127.0.0.1:" + port;
 const endpoint = base + "/api/payments/alipay-sandbox";
 const app = spawn(process.execPath, ["node_modules/next/dist/bin/next", "start", "--hostname", "127.0.0.1", "--port", String(port)], {
-  env: { ...process.env, VERCEL_ENV: "preview", ALIPAY_SANDBOX_ENABLED: "true",
+  env: { ...process.env, VERCEL_ENV: "preview", ALIPAY_SANDBOX_ENABLED: preflight ? "false" : "true", ALIPAY_SANDBOX_PREFLIGHT_ONLY: String(preflight),
     ALIPAY_SANDBOX_APP_ID: appId, ALIPAY_SANDBOX_SELLER_ID: seller, ALIPAY_SANDBOX_PRIVATE_KEY: keys.privateKey,
     ALIPAY_SANDBOX_ALIPAY_PUBLIC_KEY: keys.publicKey, ALIPAY_SANDBOX_ORIGIN: "https://example.test",
     ALIPAY_SANDBOX_PRICE_FEN: "125", SUPABASE_URL: "http://127.0.0.1:" + mock.address().port,
@@ -72,6 +75,22 @@ try {
     if (attempt === 79) throw new Error("App did not start");
     await new Promise((resolve) => setTimeout(resolve, 250));
   }
+  const notice = { app_id: appId, seller_id: seller, trade_status: "TRADE_SUCCESS", total_amount: "1.25", out_trade_no: merchant, trade_no: trade };
+  const canonical = Object.entries(notice).sort().map(([k, v]) => k + "=" + v).join("&");
+  const sign = createSign("RSA-SHA256").update(canonical).sign(keys.privateKey, "base64");
+  const params = { ...notice, sign_type: "RSA2", sign };
+  if (preflight) {
+    assert.equal((await buy({ requestId })).status, 404);
+    assert.equal((await read("user-a")).status, 404);
+    assert.equal((await sendNotice({ ...params, total_amount: "1.26" })).status, 400);
+    const valid = await sendNotice(params);
+    assert.equal(valid.status, 503);
+    assert.equal(await valid.text(), "failure");
+    assert.equal(orderCalls, 0);
+    assert.equal(settleCalls, 0);
+    assert.equal(status, "pending");
+    console.log("A4 preflight HTTP: rejects bad signatures and never creates or settles an order.");
+  } else {
   assert.equal((await read()).status, 401);
   assert.equal((await read("user-b")).status, 404);
   assert.equal((await buy({ requestId, price: 1 })).status, 400);
@@ -81,10 +100,6 @@ try {
   assert.equal(payment.status, "pending");
   assert.equal(payment.amountFen, 125);
   assert.equal(new URL(payment.checkoutUrl).hostname, "openapi-sandbox.dl.alipaydev.com");
-  const notice = { app_id: appId, seller_id: seller, trade_status: "TRADE_SUCCESS", total_amount: "1.25", out_trade_no: merchant, trade_no: trade };
-  const canonical = Object.entries(notice).sort().map(([k, v]) => k + "=" + v).join("&");
-  const sign = createSign("RSA-SHA256").update(canonical).sign(keys.privateKey, "base64");
-  const params = { ...notice, sign_type: "RSA2", sign };
   assert.equal((await sendNotice({ ...params, total_amount: "1.26" })).status, 400);
   assert.equal(settleCalls, 0);
   assert.equal((await (await read("user-a")).json()).status, "pending");
@@ -92,6 +107,7 @@ try {
   assert.equal((await (await read("user-a")).json()).status, "paid");
   assert.equal("checkoutUrl" in await (await buy({ requestId })).json(), false);
   console.log("A4 HTTP: order ownership, sandbox-only payment URL, signature verification, callback replay and paid status passed. No network payment initiated.");
+  }
 } finally {
   app.kill();
   mock.close();
