@@ -53,7 +53,9 @@ for (const [owner, row] of [[account, complete], [missing, partial]]) {
 }
 
 let dropResponse = true;
+let dropOrderResponse = true;
 const redeemedRequests = [];
+const checkoutRequests = [];
 const trouble = [];
 const store = createServer(async (req, res) => {
   const url = new URL(req.url, "http://127.0.0.1");
@@ -83,8 +85,11 @@ const store = createServer(async (req, res) => {
     }
     if (name === "rpc/create_alipay_sandbox_order") {
       const p = JSON.parse(await new Response(req).text());
-      return send(200, (await db.query("select create_alipay_sandbox_order($1,$2,$3) as value",
-        [p.account_id, p.client_request_id, p.cents])).rows[0].value);
+      const { rows: [{ value }] } = await db.query("select create_alipay_sandbox_order($1,$2,$3) as value",
+        [p.account_id, p.client_request_id, p.cents]);
+      checkoutRequests.push({ requestId: p.client_request_id, orderId: value.id });
+      if (dropOrderResponse) { dropOrderResponse = false; return send(503, {}); }
+      return send(200, value);
     }
     if (name === "rpc/settle_alipay_sandbox_order") {
       const p = JSON.parse(await new Response(req).text());
@@ -169,37 +174,90 @@ try {
   await otherPanel.locator('[aria-label="可用开启次数：0"]').waitFor();
   assert.equal(await otherPanel.getByRole("button", { name: "用碎片兑换一次" }).count(), 0);
   if (paymentEnabled) {
-    await panel.getByRole("button", { name: "创建沙箱订单 · ¥0.01", exact: true }).click();
+    const createOrder = panel.getByRole("button", { name: "创建沙箱订单 · ¥0.01", exact: true });
     const checkout = panel.getByRole("link", { name: /打开支付宝沙箱/ });
-    await checkout.waitFor();
-    // Do not visit the real gateway. Use its signed-order shape to drive a local RSA2 fixture.
-    const signedUrl = new URL(await checkout.getAttribute("href"));
-    assert.equal(signedUrl.origin, "https://openapi-sandbox.dl.alipaydev.com");
-    const order = JSON.parse(signedUrl.searchParams.get("biz_content"));
-    const sandboxOrder = new URL(signedUrl.searchParams.get("return_url")).searchParams.get("sandboxOrder");
-    await panel.getByText("待付款确认", { exact: true }).waitFor();
+    const requestKey = "herpara-sandbox-request:sandbox-only-entry";
+    const legacyRequestId = "843ae0e6-97cf-4c1e-8a37-e64f5740e4ea";
+    await page.evaluate(({ key, id }) => sessionStorage.setItem(key, id), { key: requestKey, id: legacyRequestId });
+    const openOrder = async () => {
+      await checkout.waitFor();
+      // Use the signed-order shape as a local fixture without visiting the gateway.
+      const signedUrl = new URL(await checkout.getAttribute("href"));
+      assert.equal(signedUrl.origin, "https://openapi-sandbox.dl.alipaydev.com");
+      await panel.getByText("待付款确认", { exact: true }).waitFor();
+      assert.equal(await createOrder.count(), 0);
+      return {
+        merchant: JSON.parse(signedUrl.searchParams.get("biz_content")).out_trade_no,
+        id: new URL(signedUrl.searchParams.get("return_url")).searchParams.get("sandboxOrder"),
+      };
+    };
+    const pay = async (order, tradeNo, expected) => {
+      const fields = { app_id: appId, seller_id: sellerId, trade_status: "TRADE_SUCCESS",
+        total_amount: "0.01", out_trade_no: order.merchant, trade_no: tradeNo };
+      const signed = Object.entries(fields).sort().map(([k, v]) => k + "=" + v).join("&");
+      const sign = createSign("RSA-SHA256").update(signed).sign(keys.privateKey, "base64");
+      for (let i = 0; i < 2; i++) {
+        const response = await fetch(base + "/api/payments/alipay-sandbox/notify", {
+          method: "POST", body: new URLSearchParams({ ...fields, sign, sign_type: "RSA2" }),
+        });
+        assert.equal(response.status, 200);
+        assert.equal(await response.text(), "success");
+      }
+      await panel.getByText("已到账 · +1 次", { exact: true }).waitFor();
+      await panel.locator(`[aria-label="可用开启次数：${expected}"]`).waitFor();
+      const credited = await db.query("select remaining from personal_beta_credits where user_id=$1", [account]);
+      assert.deepEqual(credited.rows, [{ remaining: expected }]);
+    };
+
+    await createOrder.click();
+    await panel.getByRole("alert").filter({ hasText: "暂时无法读取支付宝沙箱订单" }).waitFor();
+    await createOrder.click();
+    const firstOrder = await openOrder();
+    assert.deepEqual(checkoutRequests, Array(2).fill({ requestId: legacyRequestId, orderId: firstOrder.id }));
     await panel.locator('[aria-label="可用开启次数：1"]').waitFor();
-    let navigations = 0;
-    page.on("framenavigated", () => { navigations++; });
-    const fields = { app_id: appId, seller_id: sellerId, trade_status: "TRADE_SUCCESS",
-      total_amount: "0.01", out_trade_no: order.out_trade_no, trade_no: "20261203000000000123" };
-    const signed = Object.entries(fields).sort().map(([k,v]) => k + "=" + v).join("&");
-    const sign = createSign("RSA-SHA256").update(signed).sign(keys.privateKey, "base64");
-    const notify = () => fetch(base + "/api/payments/alipay-sandbox/notify", {
-      method:"POST", body:new URLSearchParams({ ...fields, sign, sign_type:"RSA2" }),
-    });
-    for (let i=0;i<2;i++) assert.equal(await (await notify()).text(), "success");
-    await panel.getByText("已到账 · +1 次", { exact: true }).waitFor();
-    await panel.locator('[aria-label="可用开启次数：2"]').waitFor();
-    assert.equal(navigations, 0, "Credit card should not require a page reload");
-    const credited = await db.query("select remaining from personal_beta_credits where user_id=$1", [account]);
-    assert.deepEqual(credited.rows, [{ remaining: 2 }]);
-    const noOtherAccess = await other.request.get(base + "/api/payments/alipay-sandbox?orderId=" + sandboxOrder);
+    const pendingKey = "herpara-sandbox-request:other-draft";
+    const pendingValue = JSON.stringify({ requestId: "ac72a218-d056-4fa9-8658-1502039c988d",
+      orderId: "3d23bd95-6609-40fc-a491-8ce3afff32b3" });
+    await page.evaluate(({ key, value }) => sessionStorage.setItem(key, value), { key: pendingKey, value: pendingValue });
+    const noOtherAccess = await other.request.get(base + "/api/payments/alipay-sandbox?orderId=" + firstOrder.id);
     assert.equal(noOtherAccess.status(), 404);
+    let navigations = 0;
+    page.on("framenavigated", (frame) => { if (frame === page.mainFrame()) navigations++; });
+    await pay(firstOrder, "20261203000000000123", 2);
+    assert.equal(checkoutRequests.length, 2, "Settlement must not open a new order");
+    assert.equal(await page.evaluate((key) => sessionStorage.getItem(key), requestKey), null);
+    assert.equal(await page.evaluate((key) => sessionStorage.getItem(key), pendingKey), pendingValue);
+
+    await createOrder.click();
+    const secondOrder = await openOrder();
+    assert.notEqual(secondOrder.id, firstOrder.id);
+    assert.notEqual(secondOrder.merchant, firstOrder.merchant);
+    assert.equal(checkoutRequests.length, 3);
+    assert.notEqual(checkoutRequests[2].requestId, legacyRequestId);
+    assert.equal(checkoutRequests[2].orderId, secondOrder.id);
+    await panel.locator('[aria-label="可用开启次数：2"]').waitFor();
+
+    const oldReturn = await first.newPage();
+    const oldKey = "herpara-sandbox-request:older-draft";
+    const activeValue = JSON.stringify(checkoutRequests[2]);
+    await oldReturn.addInitScript(({ entries }) => {
+      for (const [key, value] of entries) sessionStorage.setItem(key, value);
+    }, { entries: [[requestKey, activeValue], [oldKey, JSON.stringify(checkoutRequests[0])]] });
+    await oldReturn.goto(base + "/personal-life?sandboxOrder=" + firstOrder.id);
+    await oldReturn.getByText("已到账 · +1 次", { exact: true }).waitFor();
+    assert.equal(await oldReturn.evaluate((key) => sessionStorage.getItem(key), oldKey), null);
+    assert.equal(await oldReturn.evaluate((key) => sessionStorage.getItem(key), requestKey), activeValue);
+    await oldReturn.close();
+
+    await pay(secondOrder, "20261203000000000124", 3);
+    assert.equal(navigations, 0, "Neither payment should reload the original page");
+    assert.equal(checkoutRequests.length, 3);
+    assert.equal(await page.evaluate((key) => sessionStorage.getItem(key), pendingKey), pendingValue);
+
     const returnPage = await first.newPage();
-    await returnPage.goto(base + "/personal-life?sandboxOrder=" + sandboxOrder);
+    await returnPage.goto(base + "/personal-life?sandboxOrder=" + secondOrder.id);
     await returnPage.getByText("已到账 · +1 次", { exact: true }).waitFor();
-    await returnPage.locator('[aria-label="可用开启次数：2"]').waitFor();
+    await returnPage.locator('[aria-label="可用开启次数：3"]').waitFor();
   } else {
     assert.equal(await panel.getByRole("button", { name: /创建沙箱订单/ }).count(), 0);
   }
