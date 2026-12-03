@@ -7,9 +7,10 @@ import type { GenerationSummary } from "@/server/personal-generation-store";
 import CreationWizard from "./creation-wizard";
 import Departure, { jobLabel } from "./departure";
 import FragmentRedemption from "./fragment-redemption";
+import SandboxCheckout from "./sandbox-checkout";
 import { launchRequest } from "./launch-request";
 
-type Overview = { eligible: boolean; remaining: number; jobs: GenerationSummary[]; modelAvailable: boolean; fragmentPilot?: boolean };
+type Overview = { eligible: boolean; remaining: number; jobs: GenerationSummary[]; modelAvailable: boolean; sandboxPriceFen?: number; fragmentPilot?: boolean };
 export default function LaunchPanel({ onStart, reloadLibrary, demo = false, archive, motionPaused }: {
   onStart: (id: string) => Promise<void>;
   demo?: boolean;
@@ -23,7 +24,10 @@ export default function LaunchPanel({ onStart, reloadLibrary, demo = false, arch
   const [job, setJob] = useState<GenerationSummary>();
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
-
+  const [returnedOrder, setReturnedOrder] = useState<string>();
+  const acceptRemaining = useCallback((remaining: number) => {
+    setData((current) => current && { ...current, remaining });
+  }, []);
   const refreshCredits = useCallback(async () => {
     setData(await launchRequest<Overview>());
   }, []);
@@ -34,14 +38,22 @@ export default function LaunchPanel({ onStart, reloadLibrary, demo = false, arch
     catch (cause) { setError(cause instanceof Error ? cause.message : "暂时无法读取资格。"); }
     finally { setLoading(false); }
   }
-  useEffect(() => { void refresh(); }, []);
+  useEffect(() => {
+    void refresh();
+    if (!demo) {
+      const value = new URLSearchParams(location.search).get("sandboxOrder");
+      if (value && /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(value)) setReturnedOrder(value);
+    }
+  }, [demo]);
   function close() { setDraft(undefined); setJob(undefined); void refresh(); void reloadLibrary(); }
   if (job) return <Departure initial={job} onExit={close} onStart={onStart} motionPaused={motionPaused} />;
   if (draft && data) return <CreationWizard key={draft.id} id={draft.id} draft={draft.creation} remaining={data.remaining}
-    modelAvailable={data.modelAvailable} fragmentPilot={!demo && data.fragmentPilot}
-    pendingRedemption={pendingRedemption} refreshCredits={refreshCredits} demo={demo} onExit={close} onJob={(next) => { setDraft(undefined); setJob(next); }} />;
+    modelAvailable={data.modelAvailable} fragmentPilot={!demo && data.fragmentPilot} pendingRedemption={pendingRedemption} acceptRemaining={acceptRemaining} sandboxPriceFen={data.sandboxPriceFen} refreshCredits={refreshCredits} demo={demo} onExit={close} onJob={(next) => { setDraft(undefined); setJob(next); }} />;
 
   const active = data?.jobs.find(({ status }) => status === "queued" || status === "running");
+  const checkout = data && !demo && (returnedOrder || data.sandboxPriceFen) ? <SandboxCheckout
+    key={returnedOrder ?? "sandbox-entry"} returnedOrder={returnedOrder} priceFen={data.sandboxPriceFen}
+    draftId="sandbox-only-entry" refreshCredits={refreshCredits} /> : null;
   return <section className="reader pl-entry">
     <div className="pl-entry-hero">
       <div className="pl-entry-copy">
@@ -55,7 +67,8 @@ export default function LaunchPanel({ onStart, reloadLibrary, demo = false, arch
         {active ? <button className="primary" onClick={() => setJob(active)}>继续准备这段人生</button>
           : data && <button className="primary" onClick={() => setDraft({ id: crypto.randomUUID() })}>创建我的故事</button>}
         {data && !data.modelAvailable && <p className="pl-muted" role="status">故事这会儿还不能写成。</p>}
-        {!demo && data?.fragmentPilot ? <FragmentRedemption pending={pendingRedemption} refreshCredits={refreshCredits} /> :
+        {!demo && data && (data.fragmentPilot || checkout) ? <FragmentRedemption fragmentEnabled={Boolean(data.fragmentPilot)} pending={pendingRedemption} remaining={data.remaining}
+          acceptRemaining={acceptRemaining} refreshCredits={refreshCredits}>{checkout}</FragmentRedemption> :
           <p className="pl-unlock-note">付费和碎片兑换暂未开放。</p>}
       </div>
     </div>

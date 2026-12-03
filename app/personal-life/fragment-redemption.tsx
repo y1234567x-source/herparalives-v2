@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { DIMENSIONS, DIMENSION_INFO, type DimensionState } from "@/lib/dimensions";
 
 type Wallet = { status: "balance" | "redeemed" | "duplicate" | "insufficient"; available: DimensionState; remaining: number };
@@ -22,8 +22,9 @@ async function getWallet(requestId?: string): Promise<Wallet> {
   return data;
 }
 
-export default function FragmentRedemption({ pending, refreshCredits }: {
-  pending: RefObject<string | undefined>; refreshCredits: () => Promise<void>;
+export default function FragmentRedemption({ pending, remaining, acceptRemaining, refreshCredits, children, fragmentEnabled = true }: {
+  pending: RefObject<string | undefined>; remaining: number; acceptRemaining: (value: number) => void;
+  refreshCredits: () => Promise<void>; children?: ReactNode; fragmentEnabled?: boolean;
 }) {
   const [wallet, setWallet] = useState<Wallet>();
   const [busy, setBusy] = useState(true);
@@ -39,7 +40,7 @@ export default function FragmentRedemption({ pending, refreshCredits }: {
     catch (cause) { setError(cause instanceof Error && cause.name === "Error" ? cause.message : "碎片余额读取超时，请重试。"); }
     finally { setBusy(false); inFlight.current = false; }
   }, []);
-  useEffect(() => { void load(); }, [load]);
+  useEffect(() => { if (fragmentEnabled) void load(); }, [fragmentEnabled, load]);
 
   const missing = wallet ? DIMENSIONS.filter((key) => wallet.available[key] === 0) : [];
   async function redeem() {
@@ -53,6 +54,7 @@ export default function FragmentRedemption({ pending, refreshCredits }: {
       const result = await getWallet(pending.current);
       setWallet(result);
       pending.current = undefined;
+      acceptRemaining(result.remaining);
       if (result.status === "redeemed" || result.status === "duplicate") {
         setNotice(result.status === "redeemed" ? "兑换成功，获得一次开启次数。" : "这次兑换已确认，不会重复扣碎片。");
         try { await refreshCredits(); }
@@ -63,21 +65,25 @@ export default function FragmentRedemption({ pending, refreshCredits }: {
     } finally { inFlight.current = false; setBusy(false); }
   }
 
-  return <section className="pl-quiet-note fragment-pilot" aria-label="人生碎片兑换测试">
-    <strong>人生碎片兑换 · 测试</strong>
-    <p>只计算这个账号已同步、可兑换的公共故事碎片。五种各一枚，换一次个人故事开启次数。</p>
-    {wallet && <>
+  return <section className="fragment-pilot" aria-label={fragmentEnabled ? "人生碎片兑换测试" : "故事开启次数"}>
+    <header className="fragment-pilot-header">
+      <div><h2>故事开启次数</h2>{fragmentEnabled && <span className="fragment-pilot-caption">集齐五种碎片，可兑换一次。</span>}</div>
+      <p className="fragment-pilot-count" aria-live="polite" aria-label={`可用开启次数：${remaining}`}><strong>{remaining}</strong> 次</p>
+    </header>
+    {fragmentEnabled && wallet && <>
       <ul className="fragment-pilot-balances" aria-label="可兑换碎片余额">
-        {DIMENSIONS.map((key) => <li key={key}>{DIMENSION_INFO[key].label} <strong>{wallet.available[key]} 枚</strong></li>)}
+        {DIMENSIONS.map((key) => <li key={key} className={wallet.available[key] > 0 ? "has-fragment" : undefined}>
+          {DIMENSION_INFO[key].label} <strong>{wallet.available[key]} 枚</strong>
+        </li>)}
       </ul>
-      <p>可用开启次数：{wallet.remaining}{missing.length > 0 && <> · 还缺：{missing.map((key) => DIMENSION_INFO[key].label).join("、")}</>}</p>
     </>}
-    {(wallet || pending.current) && <button type="button" className="secondary" disabled={busy || (!pending.current && missing.length > 0)} onClick={() => void redeem()}>
+    {fragmentEnabled && (pending.current || (wallet && missing.length === 0)) && <button type="button" className="secondary" disabled={busy || (!pending.current && missing.length > 0)} onClick={() => void redeem()}>
       {busy ? "正在确认…" : pending.current ? "重试确认这次兑换" : "用碎片兑换一次"}
     </button>}
-    {!wallet && !pending.current && (busy ? <p role="status">正在读取碎片余额…</p> :
+    {fragmentEnabled && !wallet && !pending.current && (busy ? <p role="status">正在读取碎片余额…</p> :
       <button type="button" className="pl-link" onClick={() => void load()}>重试读取余额</button>)}
     {notice && <p role="status">{notice}</p>}
     {error && <p className="pl-error" role="alert">{error}</p>}
+    {children && <div className="fragment-pilot-footer">{children}</div>}
   </section>;
 }

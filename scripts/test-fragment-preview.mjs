@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { createSign, generateKeyPairSync } from "node:crypto";
 import { spawn } from "node:child_process";
 import { readFile, readdir } from "node:fs/promises";
 import { createServer } from "node:http";
@@ -11,6 +12,14 @@ const requireFixture = createRequire(resolve(process.env.HPL_TEST_TOOLS ?? ".", 
 const { PGlite } = requireFixture("@electric-sql/pglite");
 const { chromium } = requireFixture("playwright");
 const db = new PGlite();
+const mode = process.argv[2] ?? "both";
+assert.ok(["both", "pay-only", "fragment-only", "neither"].includes(mode));
+const fragmentEnabled = ["both", "fragment-only"].includes(mode);
+const paymentEnabled = ["both", "pay-only"].includes(mode);
+const appId = "2021000000000000", sellerId = "2088000000000000";
+const keys = generateKeyPairSync("rsa", { modulusLength: 2048,
+  privateKeyEncoding: { type: "pkcs8", format: "pem" }, publicKeyEncoding: { type: "spki", format: "pem" },
+});
 const account = "05522a0d-24ee-4b4d-a741-c1cedd4a88b0";
 const missing = "1225b2eb-3d90-40f6-b49c-d190754d7b1c";
 const auth = { complete: account, missing };
@@ -72,6 +81,20 @@ const store = createServer(async (req, res) => {
       }
       return send(200, value);
     }
+    if (name === "rpc/create_alipay_sandbox_order") {
+      const p = JSON.parse(await new Response(req).text());
+      return send(200, (await db.query("select create_alipay_sandbox_order($1,$2,$3) as value",
+        [p.account_id, p.client_request_id, p.cents])).rows[0].value);
+    }
+    if (name === "rpc/settle_alipay_sandbox_order") {
+      const p = JSON.parse(await new Response(req).text());
+      return send(200, (await db.query("select settle_alipay_sandbox_order($1,$2,$3) as value",
+        [p.merchant_no, p.provider_no, p.cents])).rows[0].value);
+    }
+    if (name === "alipay_sandbox_orders") {
+      const id = url.searchParams.get("id").slice(3);
+      return send(200, (await db.query("select id,merchant_number,amount_fen,status from alipay_sandbox_orders where id=$1 and user_id=$2", [id, fromQuery])).rows);
+    }
     if (name === "personal_beta_credits") return send(200,
       (await db.query("select remaining from personal_beta_credits where user_id=$1", [fromQuery])).rows);
     if (["personal_stories", "personal_generation_jobs", "personal_journeys"].includes(name)) return send(200, []);
@@ -85,7 +108,10 @@ const port = spare.address().port;
 await new Promise((done) => spare.close(done));
 const base = "http://127.0.0.1:" + port;
 const app = spawn(process.execPath, ["node_modules/next/dist/bin/next", "start", "-H", "127.0.0.1", "-p", String(port)], {
-  env: { ...process.env, VERCEL_ENV: "preview", FRAGMENT_REDEMPTION_ENABLED: "true", ALIPAY_SANDBOX_ENABLED: "false",
+  env: { ...process.env, VERCEL_ENV: "preview", FRAGMENT_REDEMPTION_ENABLED: String(fragmentEnabled), ALIPAY_SANDBOX_ENABLED: String(paymentEnabled),
+    ALIPAY_SANDBOX_PREFLIGHT_ONLY: "false", ALIPAY_SANDBOX_APP_ID: appId, ALIPAY_SANDBOX_SELLER_ID: sellerId,
+    ALIPAY_SANDBOX_PRIVATE_KEY: keys.privateKey, ALIPAY_SANDBOX_ALIPAY_PUBLIC_KEY: keys.publicKey,
+    ALIPAY_SANDBOX_PRICE_FEN: "1", ALIPAY_SANDBOX_ORIGIN: "https://example.test", ALIPAY_SANDBOX_NOTIFY_URL: "",
     SUPABASE_URL: "http://127.0.0.1:" + store.address().port,
     SUPABASE_PUBLISHABLE_KEY: "test-publishable", SUPABASE_PERSONAL_SECRET_KEY: "test-privileged" }, stdio: "ignore",
 });
@@ -104,18 +130,34 @@ try {
   await first.addCookies([{ name: "herpara-access", value: "complete", url: base }]);
   const page = await first.newPage();
   await page.goto(base + "/personal-life");
+  if (!fragmentEnabled) {
+    await page.getByRole("button", { name:"创建我的故事", exact:true }).waitFor();
+    if (paymentEnabled) {
+      const card = page.getByRole("region",{name:"故事开启次数",exact:true});
+      await card.locator('[aria-label="可用开启次数：0"]').waitFor();
+      await card.getByRole("button",{name:"创建沙箱订单 · ¥0.01",exact:true}).waitFor();
+      assert.equal(await card.getByRole("list",{name:"可兑换碎片余额"}).count(),0);
+    } else {
+      assert.equal(await page.getByRole("region",{name:"故事开启次数",exact:true}).count(),0);
+      assert.equal(await page.getByRole("button",{name:/创建沙箱订单/}).count(),0);
+    }
+    assert.equal((await first.request.get(base + "/api/entitlements")).status(),404);
+    assert.deepEqual(trouble, []);
+    console.log("A3/A4 browser: " + mode + " configuration passed.");
+  } else {
   const panel = page.getByRole("region", { name: "人生碎片兑换测试" });
-  await panel.getByText("可用开启次数：0", { exact: true }).waitFor();
+  await panel.getByText("1 枚", { exact: true }).first().waitFor();
+  await panel.locator('[aria-label="可用开启次数：0"]').waitFor();
   assert.equal(await panel.getByText("1 枚", { exact: true }).count(), 5);
   await panel.getByRole("button", { name: "用碎片兑换一次" }).dblclick();
   await panel.getByText("这次兑换还未确认。", { exact: false }).waitFor();
   assert.equal(redeemedRequests.length, 1);
   await panel.getByRole("button", { name: "重试确认这次兑换" }).click();
   await panel.getByText("这次兑换已确认，不会重复扣碎片。", { exact: true }).waitFor();
-  assert.match(await panel.innerText(), /可用开启次数：1/);
+  await panel.locator('[aria-label="可用开启次数：1"]').waitFor();
   assert.equal(await panel.getByText("0 枚", { exact: true }).count(), 5);
   assert.deepEqual(redeemedRequests, [[redeemedRequests[0][0], "redeemed"], [redeemedRequests[0][0], "duplicate"]]);
-  assert.equal(await panel.getByRole("button", { name: "用碎片兑换一次" }).isDisabled(), true);
+  assert.equal(await panel.getByRole("button", { name: "用碎片兑换一次" }).count(), 0);
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth > innerWidth);
   assert.equal(overflow, false, "Mobile page must not scroll horizontally");
   const other = await browser.newContext();
@@ -123,10 +165,47 @@ try {
   const otherPage = await other.newPage();
   await otherPage.goto(base + "/personal-life");
   const otherPanel = otherPage.getByRole("region", { name: "人生碎片兑换测试" });
-  await otherPanel.getByText(/可用开启次数：0.*还缺/).waitFor();
-  assert.equal(await otherPanel.getByRole("button", { name: "用碎片兑换一次" }).isDisabled(), true);
+  await otherPanel.getByText("0 枚", { exact: true }).first().waitFor();
+  await otherPanel.locator('[aria-label="可用开启次数：0"]').waitFor();
+  assert.equal(await otherPanel.getByRole("button", { name: "用碎片兑换一次" }).count(), 0);
+  if (paymentEnabled) {
+    await panel.getByRole("button", { name: "创建沙箱订单 · ¥0.01", exact: true }).click();
+    const checkout = panel.getByRole("link", { name: /打开支付宝沙箱/ });
+    await checkout.waitFor();
+    // Do not visit the real gateway. Use its signed-order shape to drive a local RSA2 fixture.
+    const signedUrl = new URL(await checkout.getAttribute("href"));
+    assert.equal(signedUrl.origin, "https://openapi-sandbox.dl.alipaydev.com");
+    const order = JSON.parse(signedUrl.searchParams.get("biz_content"));
+    const sandboxOrder = new URL(signedUrl.searchParams.get("return_url")).searchParams.get("sandboxOrder");
+    await panel.getByText("待付款确认", { exact: true }).waitFor();
+    await panel.locator('[aria-label="可用开启次数：1"]').waitFor();
+    let navigations = 0;
+    page.on("framenavigated", () => { navigations++; });
+    const fields = { app_id: appId, seller_id: sellerId, trade_status: "TRADE_SUCCESS",
+      total_amount: "0.01", out_trade_no: order.out_trade_no, trade_no: "20261203000000000123" };
+    const signed = Object.entries(fields).sort().map(([k,v]) => k + "=" + v).join("&");
+    const sign = createSign("RSA-SHA256").update(signed).sign(keys.privateKey, "base64");
+    const notify = () => fetch(base + "/api/payments/alipay-sandbox/notify", {
+      method:"POST", body:new URLSearchParams({ ...fields, sign, sign_type:"RSA2" }),
+    });
+    for (let i=0;i<2;i++) assert.equal(await (await notify()).text(), "success");
+    await panel.getByText("已到账 · +1 次", { exact: true }).waitFor();
+    await panel.locator('[aria-label="可用开启次数：2"]').waitFor();
+    assert.equal(navigations, 0, "Credit card should not require a page reload");
+    const credited = await db.query("select remaining from personal_beta_credits where user_id=$1", [account]);
+    assert.deepEqual(credited.rows, [{ remaining: 2 }]);
+    const noOtherAccess = await other.request.get(base + "/api/payments/alipay-sandbox?orderId=" + sandboxOrder);
+    assert.equal(noOtherAccess.status(), 404);
+    const returnPage = await first.newPage();
+    await returnPage.goto(base + "/personal-life?sandboxOrder=" + sandboxOrder);
+    await returnPage.getByText("已到账 · +1 次", { exact: true }).waitFor();
+    await returnPage.locator('[aria-label="可用开启次数：2"]').waitFor();
+  } else {
+    assert.equal(await panel.getByRole("button", { name: /创建沙箱订单/ }).count(), 0);
+  }
   assert.deepEqual(trouble, []);
-  console.log("A3 UI + isolated Postgres: mobile layout, real five-way debit, one credit, lost-response retry, and second account isolation passed.");
+  console.log("A3/A4 browser + isolated Postgres: " + mode + " passed (auth, debit, duplicate retry, owner isolation, and shared credit display).");
+  }
 } finally {
   await browser?.close();
   app.kill();
