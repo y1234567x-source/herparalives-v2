@@ -1,14 +1,15 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import type { Creation } from "@/lib/personal-creation";
 import type { GenerationSummary } from "@/server/personal-generation-store";
 import CreationWizard from "./creation-wizard";
 import Departure, { jobLabel } from "./departure";
+import FragmentRedemption from "./fragment-redemption";
 import { launchRequest } from "./launch-request";
 
-type Overview = { eligible: boolean; remaining: number; jobs: GenerationSummary[]; modelAvailable: boolean };
+type Overview = { eligible: boolean; remaining: number; jobs: GenerationSummary[]; modelAvailable: boolean; fragmentPilot?: boolean };
 export default function LaunchPanel({ onStart, reloadLibrary, demo = false, archive, motionPaused }: {
   onStart: (id: string) => Promise<void>;
   demo?: boolean;
@@ -16,11 +17,16 @@ export default function LaunchPanel({ onStart, reloadLibrary, demo = false, arch
   motionPaused: boolean;
   reloadLibrary: () => Promise<void>;
 }) {
+  const pendingRedemption = useRef<string | undefined>(undefined);
   const [data, setData] = useState<Overview>();
   const [draft, setDraft] = useState<{ id: string; creation?: Creation }>();
   const [job, setJob] = useState<GenerationSummary>();
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
+
+  const refreshCredits = useCallback(async () => {
+    setData(await launchRequest<Overview>());
+  }, []);
 
   async function refresh() {
     setError(""); setLoading(true);
@@ -32,7 +38,8 @@ export default function LaunchPanel({ onStart, reloadLibrary, demo = false, arch
   function close() { setDraft(undefined); setJob(undefined); void refresh(); void reloadLibrary(); }
   if (job) return <Departure initial={job} onExit={close} onStart={onStart} motionPaused={motionPaused} />;
   if (draft && data) return <CreationWizard key={draft.id} id={draft.id} draft={draft.creation} remaining={data.remaining}
-    modelAvailable={data.modelAvailable} demo={demo} onExit={close} onJob={(next) => { setDraft(undefined); setJob(next); }} />;
+    modelAvailable={data.modelAvailable} fragmentPilot={!demo && data.fragmentPilot}
+    pendingRedemption={pendingRedemption} refreshCredits={refreshCredits} demo={demo} onExit={close} onJob={(next) => { setDraft(undefined); setJob(next); }} />;
 
   const active = data?.jobs.find(({ status }) => status === "queued" || status === "running");
   return <section className="reader pl-entry">
@@ -48,7 +55,8 @@ export default function LaunchPanel({ onStart, reloadLibrary, demo = false, arch
         {active ? <button className="primary" onClick={() => setJob(active)}>继续准备这段人生</button>
           : data && <button className="primary" onClick={() => setDraft({ id: crypto.randomUUID() })}>创建我的故事</button>}
         {data && !data.modelAvailable && <p className="pl-muted" role="status">故事这会儿还不能写成。</p>}
-        <p className="pl-unlock-note">付费开启，或用五种人生碎片各一枚兑换一次。</p>
+        {!demo && data?.fragmentPilot ? <FragmentRedemption pending={pendingRedemption} refreshCredits={refreshCredits} /> :
+          <p className="pl-unlock-note">付费和碎片兑换暂未开放。</p>}
       </div>
     </div>
     {archive}

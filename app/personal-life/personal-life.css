@@ -562,3 +562,22 @@
   .pl-reflection-nav a { padding-inline: .35rem; }
   .pl-shell .pl-entry-copy h1 { line-height: 1.4; }
 }
+
+.fragment-pilot {
+  display: grid;
+  gap: .65rem;
+  text-align: left;
+  margin-block: 1rem;
+}
+
+.fragment-pilot p { margin: 0; }
+.fragment-pilot button { justify-self: start; }
+.fragment-pilot-balances {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .4rem .85rem;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+.fragment-pilot-balances li { white-space: nowrap; }
