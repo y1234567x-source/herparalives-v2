@@ -52,7 +52,7 @@ export async function POST(request: Request) {
     if (order.status === "paid") return json(summary);
 
     const checkout = new URL(config.client.pageExec("alipay.trade.page.pay", "GET", {
-      notifyUrl: config.origin + "/api/payments/alipay-sandbox/notify",
+      notifyUrl: config.notifyUrl,
       returnUrl: config.origin + "/personal-life?sandboxOrder=" + encodeURIComponent(order.id),
       bizContent: {
         out_trade_no: order.merchant_number, product_code: "FAST_INSTANT_TRADE_PAY",
