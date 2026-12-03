@@ -27,3 +27,9 @@
 - Vercel Preview 的 `ALIPAY_SANDBOX_NOTIFY_URL` 为同一个测试 Supabase 的 `https://<ref>.supabase.co/functions/v1/alipay-sandbox-notify`，不带查询串或秘钥。`ALIPAY_SANDBOX_ORIGIN` 仍设为 Vercel 预览，供浏览器回跳。
 - 首次付款前先预检：部署通知入口后，无签名的请求应被拒绝；配齐开关、凭证后，经转发递交的无效 RSA2 签名也须被 Vercel 应用拒绝。随后只用独立账号与真正的支付宝沙箱买方完成付款、异步通知、一次到账。关闭或轮换测试令牌不要影响生产。
 - 本地无外部流量回归：`node --test scripts/test-alipay-notify-relay.mjs`；路由原有签名验收继续使用 `node scripts/test-alipay-sandbox-http.mjs`。
+
+### 只验通知，不创建订单
+
+在隔离 Preview 配齐沙箱参数后，可设置 `ALIPAY_SANDBOX_PREFLIGHT_ONLY=true` 并保持 `ALIPAY_SANDBOX_ENABLED=false`。订单接口仍关闭；回调验签并检查交易字段，但不会结算或发权益。无效签名应返回 400；即使签名有效也返回非成功响应，不让支付宝误判为已结算。需要开始实际沙箱联调时，先关闭预检，再由负责人在隔离 Preview 单独打开沙箱付款。正式环境始终关闭。
+
+构建后运行 `node scripts/test-alipay-sandbox-http.mjs --preflight` 验证预检。
