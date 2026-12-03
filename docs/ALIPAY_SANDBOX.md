@@ -18,3 +18,12 @@
 - 此版本不主动询问支付宝交易、不自动处理取消、关单或退款。未收到确证时保持 pending。正式上线前，补真实沙箱联调、H5 或赛道指定入口、关单/查单/退款、回跳体验、产品审核与交易对账。
 
 构建后，运行 `node scripts/test-alipay-sandbox-http.mjs` 可用临时 RSA 密钥与本机模拟服务验证。
+
+### 受保护的独立预览
+
+支付宝通知不使用浏览器会话。预览仍需要 Vercel 登录，只在隔离的测试 Supabase 部署本仓库 `alipay-sandbox-notify` Edge Function，保持其他函数的 JWT 验证。该函数不读取数据库密钥、不访问数据库，也不发权益，只以固定目的地转发原表单。它只把 Vercel 的自动化访问令牌作为服务端 HTTP 请求头发给原 A4 路由，绝不要把令牌放进通知 URL、订单链接、Git 或聊天。A4 仍负责真正的 RSA2 验签、订单金额和防重放处理。
+
+- Edge Function secrets：`HPL_SANDBOX_VERCEL_ORIGIN` 必须为独立预览的固定域名（见 relay），`HPL_SANDBOX_VERCEL_BYPASS` 为这个测试 Vercel 项目的自动化访问令牌。
+- Vercel Preview 的 `ALIPAY_SANDBOX_NOTIFY_URL` 为同一个测试 Supabase 的 `https://<ref>.supabase.co/functions/v1/alipay-sandbox-notify`，不带查询串或秘钥。`ALIPAY_SANDBOX_ORIGIN` 仍设为 Vercel 预览，供浏览器回跳。
+- 首次付款前先预检：部署通知入口后，无签名的请求应被拒绝；配齐开关、凭证后，经转发递交的无效 RSA2 签名也须被 Vercel 应用拒绝。随后只用独立账号与真正的支付宝沙箱买方完成付款、异步通知、一次到账。关闭或轮换测试令牌不要影响生产。
+- 本地无外部流量回归：`node --test scripts/test-alipay-notify-relay.mjs`；路由原有签名验收继续使用 `node scripts/test-alipay-sandbox-http.mjs`。
