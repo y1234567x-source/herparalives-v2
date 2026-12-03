@@ -21,7 +21,21 @@ export function sandboxConfig() {
       !Number.isInteger(amount) || amount < 1 || amount > 100000 ||
       origin.protocol !== "https:" || origin.username || origin.password || origin.pathname !== "/" ||
       origin.search || origin.hash) throw new Error("Alipay sandbox configuration unavailable");
-  return { appId, sellerId, amount, origin: origin.origin,
+  const notifyPath = "/api/payments/alipay-sandbox/notify";
+  const db = new URL(process.env.SUPABASE_URL ?? "");
+  const configuredNotify = process.env.ALIPAY_SANDBOX_NOTIFY_URL?.trim();
+  let notifyUrl = origin.origin + notifyPath;
+  if (configuredNotify) {
+    const url = new URL(configuredNotify);
+    if (url.protocol !== "https:" || !/^[a-z0-9]+\.supabase\.co$/u.test(url.hostname) || url.origin !== db.origin ||
+        url.username || url.password || url.search || url.hash || url.pathname !== "/functions/v1/alipay-sandbox-notify")
+      throw new Error("Alipay sandbox notification URL unavailable");
+    notifyUrl = url.href;
+  } else if (db.origin !== "http://127.0.0.1:" + db.port || !db.port) {
+    // Hosted previews should fail closed if a provider-accessible receiver is missing.
+    throw new Error("Alipay sandbox notification URL is required");
+  }
+  return { appId, sellerId, amount, origin: origin.origin, notifyUrl,
     client: new AlipaySdk({ appId, privateKey, alipayPublicKey, keyType: "PKCS8", signType: "RSA2", gateway: SANDBOX_GATEWAY }) };
 }
 
