@@ -1,3 +1,4 @@
+import { fragmentPilotEnabled } from "@/lib/fragment-pilot";
 import { z } from "zod";
 import { coachSchema, confirmedCreation, creationActionSchema, needsSafetySupport, profileSchema, redactFields, situationFeedback } from "@/lib/personal-creation";
 import { normalizeCoachClarification } from "@/lib/personal-coach";
@@ -90,7 +91,7 @@ export async function GET(request: Request) {
     if (!session) return fail("请先登录账号。", 401);
     if (!reflectionStoreConfigured()) return unavailable();
     const id = new URL(request.url).searchParams.get("id");
-    if (!id) return response({ ...await generationOverview(session.userId), modelAvailable: llmConfigured() });
+    if (!id) return response({ ...await generationOverview(session.userId), modelAvailable: llmConfigured(), fragmentPilot: fragmentPilotEnabled() });
     if (!z.uuid().safeParse(id).success) return fail(...errors.missing);
     const job = await readGeneration(session.userId, id);
     return job ? response({ job: publicJob(job), ...(job.status === "draft" && { creation: confirmedCreation(job.creation) }) }) : fail(...errors.missing);
