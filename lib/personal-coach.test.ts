@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { creationSchema, issueSchema, situationGap } from "./personal-creation.ts";
+import { officialSampleBundle } from "../content/stories/official-sample.ts";
 import { adaptPersonalPremise, demoProfile, redactPlaces, sampleProfile, groundProfile, isStockQuestion, normalizeCoachClarification, respondAsCoach } from "./personal-coach.ts";
 import { sampleStory } from "../content/stories/sample.ts";
 
@@ -76,6 +77,22 @@ test("a fixture about work adopts a heartbroken premise", () => {
   assert.equal(adapted.story.chapters[0].title, sampleStory.chapters[0].title);
   assert.match(adapted.story.chapters[0].forks[0].scenes[0], /失恋/);
   assert.match(adapted.story.chapters[0].forks[0].scenes[0], /不是按这段处境新写的/);
+  assert.doesNotMatch(adapted.explorationTheme, /深圳|武汉/);
+});
+
+test("the official sample never splices her words into Zhou Wan's chapters", () => {
+  const before = officialSampleBundle.story.chapters[0].forks[0].scenes.join("\n");
+  const adapted = adaptPersonalPremise(officialSampleBundle, {
+    sourceSituation: "我在深圳做律师，周末要回武汉照顾父母。",
+    intention: "看清先试一次会失去什么",
+    originalQuestion: "我能不能先试一次，同时保住周末？",
+    explorationTheme: "在深圳和武汉之间做选择。",
+    lifeNotes: { lifeStage: "", crossroads: "", bonds: "", longing: "", unlived: "" },
+    dialogue: [],
+  });
+  assert.equal(adapted.story.chapters[0].forks[0].scenes.join("\n"), before);
+  assert.doesNotMatch(JSON.stringify(adapted.story.chapters), /律师|深圳|武汉/);
+  assert.match(adapted.originalQuestion, /周末/);
   assert.doesNotMatch(adapted.explorationTheme, /深圳|武汉/);
 });
 

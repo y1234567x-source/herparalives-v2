@@ -258,12 +258,15 @@ export function demoProfile(source: string, context: ProfileContext, portrait: P
 
 export function adaptPersonalPremise(bundle: PersonalStory, notes: CreationNotes): PersonalStory {
   const source = notes.sourceSituation.trim();
-  if (!source) return bundle;
   const story = structuredClone(bundle.story);
-  const fork = story.chapters[0]?.forks[0];
-  const bridge = `${clip(firstClause(source), 80)}。这是你写下的处境。下面仍是官方示例《${story.card.name}》，不是按这段处境新写的。`;
-  if (fork && !fork.scenes.some((scene) => scene.startsWith(clip(firstClause(source), 40)))) {
-    fork.scenes = [bridge, ...fork.scenes];
+  // 周晚的章节不能再被访客原话拼进去。开场和回望字段仍可以记下她的问题。
+  const officialSample = story.id === "zhou-wan-thursday-nights";
+  if (source && !officialSample) {
+    const fork = story.chapters[0]?.forks[0];
+    const bridge = `${clip(firstClause(source), 80)}。这是你写下的处境。下面仍是官方示例《${story.card.name}》，不是按这段处境新写的。`;
+    if (fork && !fork.scenes.some((scene) => scene.startsWith(clip(firstClause(source), 40)))) {
+      fork.scenes = [bridge, ...fork.scenes];
+    }
   }
   return {
     ...bundle,

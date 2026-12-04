@@ -254,7 +254,9 @@ export default function CreationWizard({ id, draft, remaining, modelAvailable, d
         setProfile({ ...profile, [key]: event.target.value }),
     };
     return <label key={key} className={key === "situation" ? "pl-profile-premise" : undefined}>{label}
-      {key === "name" || key === "age" || key === "occupation" ? <input {...props} readOnly={demo && key === "name"} /> : <textarea {...props} rows={3} />}
+      {key === "name" || key === "age" || key === "occupation"
+        ? <input {...props} readOnly={demo} />
+        : <textarea {...props} rows={3} readOnly={demo} />}
     </label>;
   }
 
@@ -339,11 +341,11 @@ export default function CreationWizard({ id, draft, remaining, modelAvailable, d
         <div className="pl-fields">{Object.entries(mainFields).map(([key, label]) => profileField(key as keyof typeof mainFields, label))}</div>
         <div className="pl-profile-heading pl-profile-background-heading">
           <h2>她的背景</h2>
-          <button type="button" className="pl-link" aria-expanded={editingBackground} aria-controls="pl-profile-background"
-            onClick={() => setEditingBackground(!editingBackground)}>{editingBackground ? "完成修改" : "微调背景"}</button>
+          {!demo && <button type="button" className="pl-link" aria-expanded={editingBackground} aria-controls="pl-profile-background"
+            onClick={() => setEditingBackground(!editingBackground)}>{editingBackground ? "完成修改" : "微调背景"}</button>}
         </div>
         <p className="pl-quiet-note">{demo
-          ? "姓名和职业固定为周晚、书店选书人。你写下的职业不会写进她的章节。"
+          ? "姓名、职业、故事起点和背景都固定为周晚的。这里不能改，后文也不会按你的职业重写。"
           : "已沿用你写明的事实，其余是为角色补上的虚构设定。请把真实姓名和地点改成虚构信息。"}</p>
         <div id="pl-profile-background">
           {editingBackground ? <div className="pl-fields">{Object.entries(backgroundFields).map(([key, label]) =>
@@ -387,7 +389,7 @@ export default function CreationWizard({ id, draft, remaining, modelAvailable, d
           originalQuestion: clarification.originalQuestion || event.target.value,
         })} /></label>
       <label>这次想把哪个问题带进故事？（选填）
-        <input maxLength={240} value={issue.intention}
+        <textarea rows={2} maxLength={240} value={issue.intention}
           placeholder="比如：我能不能先试一次，同时保住自己的周末？"
           onChange={(event) => setIssue({ ...issue, intention: event.target.value })} />
       </label>

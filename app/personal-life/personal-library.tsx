@@ -307,7 +307,7 @@ export default function PersonalLibrary({ demo = false, forceGuest = false }: { 
         <>
           {screen === "situation" && <StoryOpening story={story} attribution={false} disabled={pending}
             footnote={<p className="pl-quiet-note">{local
-              ? `你写下的方向先放在这里，不进入章节：${loaded.bundle.explorationTheme} 下面的人、资源和限制都是周晚的。`
+              ? `你写下的方向先放在这里，不进入章节：${loaded.bundle.explorationTheme}。下面的人、资源和限制都是周晚的。`
               : "这是一段虚构的人生，供你体会，不作建议。"}</p>}
             onStart={() => perform(async () => { await saveReading({ action: "enter", consent: false }); })}>
             <div className="personal-intent">
@@ -318,8 +318,7 @@ export default function PersonalLibrary({ demo = false, forceGuest = false }: { 
                 <button type="button" className="secondary" disabled={pending || !intentDraft.trim()} onClick={() => perform(async () => {
                   const text = intentDraft.trim();
                   if (demo) {
-                    setLoaded((current) => current && { ...current, bundle: { ...current.bundle, intention: text,
-                      story: { ...current.bundle.story, situation: { ...current.bundle.story.situation, wants: text } } } });
+                    setLoaded((current) => current && { ...current, bundle: { ...current.bundle, intention: text } });
                   } else {
                     const saved = await request<{ bundle: PersonalStory }>({ action: "intention", storyId: loaded.journey.story_id, intention: text });
                     setLoaded((current) => current && { ...current, bundle: saved.bundle });

@@ -52,7 +52,7 @@
 .pl-point { position: absolute; border: 1px solid white; width: .67rem; height: .67rem; border-radius: 50%; transform: translate(-50%, -50%); cursor: pointer; }
 .pl-point::after { content: ""; position: absolute; inset: -.35rem; }
 .pl-axis { display: grid; gap: .15rem; text-align: center; font-size: .95rem; color: var(--ink); }
-.pl-axis button { min-width: 0; padding-inline: .15rem; overflow-wrap: normal; word-break: keep-all; line-height: 1.45; }
+.pl-axis button { min-width: 0; padding-inline: .1rem; overflow-wrap: anywhere; word-break: normal; white-space: normal; line-height: 1.35; font-size: 14px; }
 .pl-chart-detail { min-height: 5rem; padding: .65rem 0; border-top: 1px solid var(--pl-fine); font-size: .9em; }
 .pl-chart-detail p { margin: .2rem 0; }
 .pl-muted { color: #3f3658; }
@@ -124,12 +124,16 @@
   width: 1.15rem; height: 1.15rem; min-width: 1.15rem; max-width: 1.15rem;
   margin: .28rem 0 0; padding: 0; flex: 0 0 1.15rem; accent-color: var(--pl-violet);
 }
-.pl-dialog label, .pl-profile-premise, .pl-fields > label { min-width: 0; max-width: 100%; overflow: hidden; }
+.pl-dialog label, .pl-profile-premise, .pl-fields > label { min-width: 0; max-width: 100%; overflow: visible; }
 .pl-dialog textarea, .pl-fields textarea, .pl-profile-premise textarea {
   display: block; box-sizing: border-box; width: 100%; max-width: 100%; min-width: 0;
-  height: auto; min-height: 6.5rem; max-height: 14rem; overflow: auto;
-  padding-bottom: 1rem; line-height: 1.7;
-  overflow-wrap: anywhere; white-space: pre-wrap; word-break: break-word;
+  height: auto; min-height: 7.5rem; max-height: 40vh; overflow: auto; field-sizing: content;
+  padding: .85rem .9rem 1.15rem; line-height: 1.7; font-size: 16px;
+  overflow-wrap: break-word; white-space: pre-wrap; word-break: normal;
+}
+.pl-dialog input:not([type=checkbox]):not([type=radio]):not([type=range]),
+.personal-story-flow :is(textarea, input:not([type=checkbox]):not([type=radio]):not([type=range])) {
+  font-size: 16px;
 }
 .pl-shell input[type=range] { accent-color: var(--pl-violet); }
 .pl-shell [aria-pressed=true].secondary { background-color: var(--pl-mist); border-color: var(--pl-violet); }
@@ -300,8 +304,13 @@
 }
 .pl-create-main fieldset { margin-top: .8rem; }
 .pl-jelly-input { position: relative; }
-.pl-jelly-input textarea { display: block; min-height: 8.5rem; padding: 1rem 2.8rem 2rem 1rem; border-radius: 1.1rem; resize: vertical; }
-.pl-jelly-input .pl-count { position: absolute; bottom: .65rem; right: 2.7rem; pointer-events: none; color: var(--muted); font-size: .78rem; }
+.pl-shell .pl-jelly-input textarea:not([type=checkbox]):not([type=radio]):not([type=range]) {
+  display: block; min-height: 8.5rem; padding: 1rem 3.2rem 2.8rem 1rem; border-radius: 1.1rem; resize: vertical;
+}
+.pl-jelly-input .pl-count {
+  position: absolute; left: .9rem; right: auto; bottom: .55rem; pointer-events: none;
+  color: var(--muted); font-size: 15px; line-height: 1.2; background: #fffdfd; border-radius: .35rem;
+}
 .pl-mic-slot { position: absolute; right: .45rem; bottom: .4rem; }
 .pl-mic { width: 2rem; height: 2rem; border-radius: 999px; color: #7c7099; display: grid; place-items: center; }
 .pl-mic[aria-pressed="true"] { color: var(--accent); background: rgba(143, 116, 181, .14); }
@@ -525,7 +534,7 @@
 }
 .pl-flip-front h3 { margin: 0; font-size: .95rem; line-height: 1.35; }
 .pl-flip-front p, .pl-flip-front blockquote {
-  font: .9rem/1.7 var(--serif); margin: 0; overflow-wrap: normal; word-break: keep-all;
+  font: 1rem/1.7 var(--serif); margin: 0; overflow-wrap: break-word; word-break: normal;
 }
 .pl-flip-front .secondary { align-self: center; margin-top: .35rem; padding: .35rem .75rem; font-size: .8rem; min-height: 2.2rem; }
 .pl-back-caption { position: absolute; bottom: 13%; font: .68rem/1.4 var(--serif); letter-spacing: .14em; }
@@ -616,14 +625,17 @@
   .pl-shell .pl-entry-copy h1 { line-height: 1.4; }
 }
 
+.personal-story-flow .chapter-intro { display: none; }
 .personal-story-flow .reader .prose,
 .personal-story-flow .reader .prose p,
 .pl-sample-banner,
 .pl-card-open p,
-.pl-card-open blockquote {
-  overflow-wrap: normal;
-  word-break: keep-all;
-  line-break: strict;
+.pl-card-open blockquote,
+.pl-flip-front p,
+.pl-flip-front blockquote {
+  overflow-wrap: break-word;
+  word-break: normal;
+  letter-spacing: 0;
 }
 
 /* 窄屏只调整「我的平行人生」这一条旅程，不改故事馆其他页面。 */
@@ -677,6 +689,9 @@
     width: 100%; max-width: 100%; justify-content: center; box-sizing: border-box;
   }
   .pl-card-open .secondary { width: auto; }
+  .personal-story-flow .reader { padding: 24px 16px 72px; }
   .personal-story-flow .reader, .pl-shell, .pl-dialog { max-width: 100%; }
-  .pl-dialog { width: min(100% - 1.5rem, 31rem); }
+  .personal-story-flow .prose, .pl-card-open p, .pl-card-open blockquote { letter-spacing: 0; }
+  .pl-dialog { width: min(100% - 1.5rem, 31rem); box-sizing: border-box; }
+  .pl-axis { gap: .35rem .2rem; }
 }

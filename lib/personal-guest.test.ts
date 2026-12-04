@@ -53,7 +53,7 @@ test("a guest sample opens without login and keeps the written situation", () =>
   assert.equal(again.journeys[0]?.story_id, storyId);
 });
 
-test("the official sample can be finished on its own choices", () => {
+function finishSample(pick: (forkId: string, optionIds: string[]) => string) {
   const { state: opened, storyId } = readySample();
   const started = applyGuestLibrary(opened, { action: "start", storyId });
   let state: GuestState = started.state;
@@ -62,8 +62,9 @@ test("the official sample can be finished on its own choices", () => {
   let node = firstFork(bundle.story);
   const ids: string[] = [];
   while (node) {
-    ids.push(node.fork.options[0].id);
-    const choice = node.fork.options[0];
+    const choiceId = pick(node.fork.id, node.fork.options.map((option) => option.id));
+    ids.push(choiceId);
+    const choice = node.fork.options.find((option) => option.id === choiceId)!;
     node = choice.next ? findFork(bundle.story, choice.next) : linearNext(bundle.story, node);
   }
   for (const choiceId of ids) {
@@ -73,13 +74,32 @@ test("the official sample can be finished on its own choices", () => {
     journeyId = (chosen.data as { journey: { id: string } }).journey.id;
   }
   const journey = state.journeys.find((item) => item.id === journeyId)!;
-  const finished = state.stories.find((story) => story.id === journey.story_id)!.bundle;
-  const facts = buildReflectionFacts(finished, journey.choice_ids);
+  const facts = buildReflectionFacts(bundle, journey.choice_ids);
+  return { journey, facts };
+}
+
+test("the official sample can be finished on its own choices", () => {
+  const { journey, facts } = finishSample((_forkId, optionIds) => optionIds[0]);
   assert.equal(journey.completed, true);
   assert.equal(facts.steps.length, 8);
   assert.equal(facts.ending?.id, "contract-nights");
+  assert.equal(facts.ending?.title, "合同上的夜晚");
   assert.equal(journey.reflection_status, "idle");
-  assert.equal(finished.story.card.name, "周晚");
+});
+
+test("all four official-sample endings are reachable", () => {
+  const expected = [
+    ["wan-4a-yes", "contract-nights", "合同上的夜晚"],
+    ["wan-4a-no", "corner-light", "儿童角的灯"],
+    ["wan-4a-short", "three-months", "三个月的折页"],
+    ["wan-4a-hold", "unsent-answer", "还搁在草稿里"],
+  ] as const;
+  for (const [choiceId, endingId, title] of expected) {
+    const { facts } = finishSample((forkId, optionIds) => forkId === "wan-4a" ? choiceId : optionIds[0]);
+    assert.equal(facts.ending?.id, endingId, choiceId);
+    assert.equal(facts.ending?.title, title, choiceId);
+    assert.equal(facts.steps.length, 8, choiceId);
+  }
 });
 
 test("corrupt guest storage falls back to an empty shelf", () => {
