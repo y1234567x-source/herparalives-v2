@@ -2,11 +2,11 @@
 
 import { useEffect, useRef, useState } from "react";
 import {
-  creationSchema, emptyProfile, PORTRAITS, PREFERENCES, PRESETS, situationFeedback,
+  creationSchema, emptyProfile, PORTRAITS, PREFERENCES, PRESETS, situationCharacters, situationFeedback,
   type CoachClarification, type Creation, type Issue, type Profile,
 } from "@/lib/personal-creation";
 import {
-  composeSituation, demoProfile, groundProfile, inferCategory, respondAsCoach, type CreationNotes,
+  composeSituation, demoProfile, groundProfile, inferCategory, redactPlaces, respondAsCoach, sampleProfile, type CreationNotes,
 } from "@/lib/personal-coach";
 import type { GenerationSummary } from "@/server/personal-generation-store";
 import { launchRequest } from "./launch-request";
@@ -15,6 +15,18 @@ import { portraits } from "./reflection";
 import SpeechInput from "./speech-input";
 
 const NOTES_KEY = "herpara-demo-notes";
+const WIZARD_DRAFT_KEY = "herpara-wizard-draft";
+
+function readWizardDraft() {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = sessionStorage.getItem(WIZARD_DRAFT_KEY);
+    if (!raw) return null;
+    const data = JSON.parse(raw) as { situation?: string; step?: number; intention?: string };
+    if (!data.situation?.trim()) return null;
+    return data;
+  } catch { return null; }
+}
 const illustrations = ["短发戴眼镜的她", "卷发捧着幼苗的她", "扎辫子拿信的她", "夹起长发拿画本的她", "高马尾拿时刻表的她"];
 const titles = ["你正在犹豫什么？", "顺着你的话，找到岔路", "认识故事里的人", "选一种故事气质"];
 const steps = ["写下处境", "找到方向", "认识角色", "故事气质"];
@@ -42,14 +54,16 @@ function remember(notes: CreationNotes) {
   sessionStorage.setItem(NOTES_KEY, JSON.stringify(notes));
 }
 
-export default function CreationWizard({ id, draft, remaining, modelAvailable, demo = false, onExit, onJob }: {
+export default function CreationWizard({ id, draft, remaining, modelAvailable, demo = false, onExit, onJob, request = launchRequest }: {
   id: string; draft?: Creation; remaining: number; modelAvailable: boolean; demo?: boolean;
   onExit: () => void; onJob: (job: GenerationSummary) => void;
+  request?: typeof launchRequest;
 }) {
+  const savedDraft = draft ? null : readWizardDraft();
   const [step, setStep] = useState(draft ? 2 : 0);
   const [issue, setIssue] = useState<Issue>(draft ? {
     ...defaultIssue, category: draft.category, intention: draft.intention, ...draft.lifeNotes,
-  } : defaultIssue);
+  } : { ...defaultIssue, situation: savedDraft?.situation ?? "", intention: savedDraft?.intention ?? "" });
   const [consent, setConsent] = useState(Boolean(draft) || demo);
   const [clarification, setClarification] = useState<CoachClarification>(draft
     ? { originalQuestion: draft.originalQuestion, explorationTheme: draft.explorationTheme, question: "" } : initialClarification);
@@ -70,6 +84,10 @@ export default function CreationWizard({ id, draft, remaining, modelAvailable, d
   const [saved, setSaved] = useState(false);
   const hintRef = useRef<HTMLParagraphElement>(null);
   const asked = useRef(false);
+  useEffect(() => {
+    if (draft) return;
+    sessionStorage.setItem(WIZARD_DRAFT_KEY, JSON.stringify({ situation: issue.situation, intention: issue.intention }));
+  }, [draft, issue.situation, issue.intention]);
 
   function notes(input = clarification): CreationNotes {
     return {
@@ -109,7 +127,7 @@ export default function CreationWizard({ id, draft, remaining, modelAvailable, d
     return perform(async () => {
       let value = local;
       try {
-        const response = await launchRequest<{ value: CoachClarification }>({ action: "coach", consent, issue, answers: nextAnswers });
+        const response = await request<{ value: CoachClarification }>({ action: "coach", consent, issue, answers: nextAnswers });
         value = response.value;
       } catch { value = local; }
       applyCoach(nextAnswers, value);
@@ -127,13 +145,13 @@ export default function CreationWizard({ id, draft, remaining, modelAvailable, d
       setStale(false);
     }
     if (demo || !consent || !modelAvailable) {
-      useProfile(demoProfile(source, profileContext, portrait));
+      useProfile(demo ? sampleProfile(source, profileContext, portrait) : demoProfile(source, profileContext, portrait));
       if (demo) remember(notes(input));
       return;
     }
     return perform(async () => {
       try {
-        const { value } = await launchRequest<{ value: Profile }>({
+        const { value } = await request<{ value: Profile }>({
           action: "profile", consent, category: issue.category, clarification: { ...input, question: "" }, portrait,
           intention: issue.intention, sourceSituation: source, lifeNotes: notes(input).lifeNotes, dialogue: answers,
         });
@@ -157,9 +175,11 @@ export default function CreationWizard({ id, draft, remaining, modelAvailable, d
     if (!demo && !consent) { setError("若愿意，勾上那一句：用这些话来写这段故事。"); return; }
     if (demo) remember(packet);
     await perform(async () => {
-      const { job } = await launchRequest<{ job: GenerationSummary }>({ action, id, consent: true, creation: data.data });
-      if (action === "enqueue") onJob(job);
-      else setSaved(true);
+      const { job } = await request<{ job: GenerationSummary }>({ action, id, consent: true, creation: data.data });
+      if (action === "enqueue") {
+        sessionStorage.removeItem(WIZARD_DRAFT_KEY);
+        onJob(job);
+      } else setSaved(true);
     });
   }
   async function judgeSituation(text: string) {
@@ -167,7 +187,7 @@ export default function CreationWizard({ id, draft, remaining, modelAvailable, d
     if (local?.kind === "short") return local.message;
     if (!demo && modelAvailable && consent) {
       try {
-        const response = await launchRequest<{ value: { ok: boolean; missing: string } }>({
+        const response = await request<{ value: { ok: boolean; missing: string } }>({
           action: "assess", consent: true, situation: text,
         });
         if (!response.value.ok) return response.value.missing || local?.message || "还可以写清楚：发生了什么、谁参与、你在哪两件事之间犹豫。";
@@ -234,7 +254,9 @@ export default function CreationWizard({ id, draft, remaining, modelAvailable, d
         setProfile({ ...profile, [key]: event.target.value }),
     };
     return <label key={key} className={key === "situation" ? "pl-profile-premise" : undefined}>{label}
-      {key === "name" || key === "age" || key === "occupation" ? <input {...props} /> : <textarea {...props} rows={2} />}
+      {key === "name" || key === "age" || key === "occupation"
+        ? <input {...props} readOnly={demo} />
+        : <textarea {...props} rows={3} readOnly={demo} />}
     </label>;
   }
 
@@ -258,12 +280,14 @@ export default function CreationWizard({ id, draft, remaining, modelAvailable, d
         </ul>
         <label htmlFor="pl-situation">写下这件事</label>
         <div className="pl-jelly-input">
-          <textarea id="pl-situation" rows={5} maxLength={500} aria-invalid={Boolean(hint)}
-            aria-describedby={hint ? "pl-writing-cues pl-writing-privacy pl-writing-hint" : "pl-writing-cues pl-writing-privacy"}
-            placeholder="可以从上面任意一句写起。" value={issue.situation}
-            onChange={(event) => updateIssue({ ...issue, situation: event.target.value })} />
-          <SpeechInput embedded onText={(text) => updateIssue({ ...issue, situation: [issue.situation.trim(), text].filter(Boolean).join("\n").slice(0, 500) })} />
-          <span className="pl-count">{issue.situation.length} / 500</span>
+          <div className="pl-jelly-field">
+            <textarea id="pl-situation" rows={5} maxLength={500} aria-invalid={Boolean(hint)}
+              aria-describedby={hint ? "pl-writing-cues pl-writing-privacy pl-writing-hint" : "pl-writing-cues pl-writing-privacy"}
+              placeholder="可以从上面任意一句写起。" value={issue.situation}
+              onChange={(event) => updateIssue({ ...issue, situation: event.target.value })} />
+            <SpeechInput embedded onText={(text) => updateIssue({ ...issue, situation: [issue.situation.trim(), text].filter(Boolean).join("\n").slice(0, 500) })} />
+          </div>
+          <span className="pl-count">{situationCharacters([issue.situation]).length} 字 · {issue.situation.length}/500</span>
         </div>
         {hint && <p className="pl-hint" id="pl-writing-hint" role="alert" ref={hintRef}>{hint}</p>}
         <p className="pl-quiet-note" id="pl-writing-privacy">{privacy}</p>
@@ -298,10 +322,12 @@ export default function CreationWizard({ id, draft, remaining, modelAvailable, d
         </div>}
       </>}
       {step === 2 && <>
-        <p className="pl-create-lead">角色设定已经写好。选一张立绘，再看看有没有想改的地方。</p>
+        <p className="pl-create-lead">{demo
+          ? "你要走进的是官方示例人物周晚，书店选书人。立绘只在这一页展示，不会改写她的职业和后文。"
+          : "角色设定已经写好。选一张立绘，再看看有没有想改的地方。"}</p>
         {hint && <p className="pl-quiet-note" role="status">{hint}</p>}
         <div className="pl-character">
-          <div className="pl-portrait">{selectedPortrait ? <img src={portraits[selectedPortrait]} alt="虚构人物牌面预览" /> : <span aria-hidden="true">✧</span>}</div>
+          <div className={"pl-portrait" + (selectedPortrait ? " has-preview" : "")}>{selectedPortrait ? <img className="pl-portrait-preview" src={portraits[selectedPortrait]} alt="虚构人物牌面预览" /> : <span aria-hidden="true">✧</span>}</div>
           <div><h2>选一张角色立绘</h2>
             <div className="pl-portrait-picker" aria-label="选择角色形象">
               {PORTRAITS.map((portrait, index) => <button type="button" key={portrait} aria-label={illustrations[index]}
@@ -317,10 +343,12 @@ export default function CreationWizard({ id, draft, remaining, modelAvailable, d
         <div className="pl-fields">{Object.entries(mainFields).map(([key, label]) => profileField(key as keyof typeof mainFields, label))}</div>
         <div className="pl-profile-heading pl-profile-background-heading">
           <h2>她的背景</h2>
-          <button type="button" className="pl-link" aria-expanded={editingBackground} aria-controls="pl-profile-background"
-            onClick={() => setEditingBackground(!editingBackground)}>{editingBackground ? "完成修改" : "微调背景"}</button>
+          {!demo && <button type="button" className="pl-link" aria-expanded={editingBackground} aria-controls="pl-profile-background"
+            onClick={() => setEditingBackground(!editingBackground)}>{editingBackground ? "完成修改" : "微调背景"}</button>}
         </div>
-        <p className="pl-quiet-note">已沿用你写明的事实，其余是为角色补上的虚构设定。{!demo && "请把真实姓名和地点改成虚构信息。"}</p>
+        <p className="pl-quiet-note">{demo
+          ? "姓名、职业、故事起点和背景都固定为周晚的。这里不能改，后文也不会按你的职业重写。"
+          : "已沿用你写明的事实，其余是为角色补上的虚构设定。请把真实姓名和地点改成虚构信息。"}</p>
         <div id="pl-profile-background">
           {editingBackground ? <div className="pl-fields">{Object.entries(backgroundFields).map(([key, label]) =>
             profileField(key as keyof typeof backgroundFields, label))}</div>
@@ -330,6 +358,7 @@ export default function CreationWizard({ id, draft, remaining, modelAvailable, d
         </div>
       </>}
       {step === 3 && <>
+        {demo && <p className="pl-quiet-note">这些气质和后面的细调只在这一页展示，示例后文不会按它们重写。</p>}
         <div className="pl-moods">{(Object.entries(PRESETS) as [keyof typeof PRESETS, readonly number[]][]).map(([name, values]) =>
           <button type="button" className="secondary" key={name}
             aria-pressed={values.every((value, index) => value === preferences[index])}
@@ -346,13 +375,15 @@ export default function CreationWizard({ id, draft, remaining, modelAvailable, d
         <button type="button" className="pl-link" onClick={step === 0 ? onExit : () => { setStep(step - 1); setError(""); setHint(""); window.scrollTo(0, 0); }}>返回</button>
         {step < 3 ? <button type="button" className="primary" onClick={next}>{step === 1 ? (clarification.explorationTheme && !clarification.question ? "确认故事方向" : "自己定故事方向") : step === 2 ? "确认角色设定" : "继续"}</button>
           : <><button type="button" className="secondary" onClick={() => send("draft")}>保存草稿</button>
-            <button type="button" className="primary" onClick={() => setUnlockOpen(true)}>开启这段人生</button></>}
+            <button type="button" className="primary" onClick={() => setUnlockOpen(true)}>{demo ? "进入示例旅程" : "开启这段人生"}</button></>}
       </div>
     </fieldset>
     {busy && <p role="status">请稍候…</p>}{saved && <p role="status">草稿已收好。</p>}
     {error && <p className="pl-error" role="alert">{error}</p>}
     {summaryOpen && <CreationDialog title="这段故事，先写成这样" onClose={() => setSummaryOpen(false)}>
-      <p className="pl-quiet-note pl-direction-note">你可以修改这段故事的方向。请去掉真实姓名、地点和其他可识别信息。</p>
+      <p className="pl-quiet-note pl-direction-note">{demo
+        ? "方向已去掉地名。后文仍是周晚的四周，不会按这句话改写。"
+        : "你可以修改这段故事的方向。请去掉真实姓名、地点和其他可识别信息。"}</p>
       <label>方向<textarea rows={4} maxLength={240} value={clarification.explorationTheme}
         onChange={(event) => setClarification({
           ...clarification,
@@ -360,27 +391,28 @@ export default function CreationWizard({ id, draft, remaining, modelAvailable, d
           originalQuestion: clarification.originalQuestion || event.target.value,
         })} /></label>
       <label>这次想把哪个问题带进故事？（选填）
-        <input maxLength={240} value={issue.intention}
+        <textarea rows={2} maxLength={240} value={issue.intention}
           placeholder="比如：我能不能先试一次，同时保住自己的周末？"
           onChange={(event) => setIssue({ ...issue, intention: event.target.value })} />
       </label>
       <div className="pl-actions pl-summary-actions">
         <button type="button" className="secondary" onClick={() => setSummaryOpen(false)}>返回修改</button>
         <button type="button" className="primary" disabled={!clarification.explorationTheme.trim()} onClick={() => {
-          const theme = clarification.explorationTheme.trim();
+          const theme = (demo ? redactPlaces(clarification.explorationTheme) : clarification.explorationTheme).trim();
           const nextClarification = { ...clarification, originalQuestion: clarification.originalQuestion.trim() || theme, explorationTheme: theme };
           setClarification(nextClarification);
           const direction = JSON.stringify([nextClarification.originalQuestion, theme, issue.intention]);
           setSummaryOpen(false); setStep(2); window.scrollTo(0, 0);
           if (demo) remember(notes(nextClarification));
           if (stale || direction !== profileDirection) void generateProfile(nextClarification);
-        }}>开始写这个故事</button>
+        }}>{demo ? "就用这个方向看示例" : "开始写这个故事"}</button>
       </div>
     </CreationDialog>}
-    {unlockOpen && <CreationDialog title="开启一段属于你的故事" onClose={() => setUnlockOpen(false)}>
-      <p>付费开启，或用五种人生碎片各一枚兑换一次。</p>
-      {demo ? <p className="pl-muted">当前为预览，会按你写下的内容开始。</p> :
-        (!modelAvailable || remaining < 1) && <p className="pl-muted">{!modelAvailable ? "故事这会儿还不能写成。" : "当前没有可用的开启次数，付费和碎片兑换入口暂未接通。"}</p>}
+    {unlockOpen && <CreationDialog title={demo ? "开启这段示例旅程" : "开启一段属于你的故事"} onClose={() => setUnlockOpen(false)}>
+      {demo ? <p>示例旅程不消耗开启次数，也不会调用模型。你将走完周晚的四周。你写下的话只留在开场和回望里。</p>
+        : <p>付费开启，或用五种人生碎片各一枚兑换一次。</p>}
+      {demo ? <p className="pl-muted">登录与生成开放后，才会按你的处境写成新故事并保存到账号。五种碎片兑换的入口尚未接通。</p> :
+        (!modelAvailable || remaining < 1) && <p className="pl-muted">{!modelAvailable ? "故事这会儿还不能写成。可以先走示例旅程。" : "当前没有可用的开启次数。付费和碎片兑换入口尚未接通。"}</p>}
       <div className="pl-actions"><button type="button" className="pl-link" onClick={() => setUnlockOpen(false)}>返回</button>
         {(demo || (modelAvailable && remaining > 0)) && <button type="button" className="primary" onClick={() => { setUnlockOpen(false); void send("enqueue"); }}>
           {demo ? "开始体验" : "使用一次开启次数"}

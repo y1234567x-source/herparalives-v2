@@ -46,9 +46,10 @@ type Props = {
   onGenerate: (includeNote: boolean) => Promise<void>;
   onSave: (note: ReflectionNote) => Promise<void>;
   onReplay: () => void;
+  sample?: boolean;
 };
 
-export default function PersonalReflection({ bundle, facts, report, status, initialNote, onGenerate, onSave, onReplay }: Props) {
+export default function PersonalReflection({ bundle, facts, report, status, initialNote, onGenerate, onSave, onReplay, sample = false }: Props) {
   const [note, setNote] = useState(initialNote ?? emptyNote);
   const [consent, setConsent] = useState(false);
   const [includeNote, setIncludeNote] = useState(false);
@@ -120,7 +121,13 @@ export default function PersonalReflection({ bundle, facts, report, status, init
         {report && <p className="pl-trend"><strong>{report.trendInterpretation.dimensions.map((dim) => DIMENSION_INFO[dim].label).join(" × ")}</strong><br />{report.trendInterpretation.text}</p>}
       </section>
 
-      {!report && (
+      {!report && sample && (
+        <section className="pl-section pl-generation" aria-label="深度回望">
+          <h2>这条路上的深度回望</h2>
+          <p>这是官方示例，没有按你的原话另写一份深度回望。上面的获得、代价和五维，都来自周晚实际走过的选择。你写下的问题留在这一页的开头，用来回到你自己的处境。</p>
+        </section>
+      )}
+      {!report && !sample && (
         <section className="pl-section pl-generation" aria-label="深度回望">
           <h2>继续回望这段人生</h2>
           {status === "generating" ? <p role="status">正在生成深度回望。你可以先读基础回望，稍后回来查看。</p> : <>
@@ -173,7 +180,7 @@ export default function PersonalReflection({ bundle, facts, report, status, init
             {report.reflectionPrompts.map((prompt, index) => (
               <div key={prompt.question}>
                 <label><input type="radio" name="reflection-prompt" checked={note.selectedPrompt === index}
-                  onChange={() => setNote({ ...note, selectedPrompt: index })} />{prompt.question}</label>
+                  onChange={() => setNote({ ...note, selectedPrompt: index })} /><span>{prompt.question}</span></label>
                 <Citations ids={prompt.evidence} facts={facts} />
               </div>
             ))}
@@ -189,7 +196,7 @@ export default function PersonalReflection({ bundle, facts, report, status, init
           <legend>这份回望与你的感受有多贴近？</legend>
           {([["agree", "认同"], ["partly", "部分认同"], ["disagree", "不认同"]] as const).map(([value, label]) =>
             <label key={value}><input type="radio" name="reflection-agreement" checked={note.agreement === value}
-              onChange={() => setNote({ ...note, agreement: value })} />{label}</label>
+              onChange={() => setNote({ ...note, agreement: value })} /><span>{label}</span></label>
           )}
         </fieldset>}
         <label className="pl-writing">我的觉察（私人）<textarea value={note.note} maxLength={2000} rows={4}

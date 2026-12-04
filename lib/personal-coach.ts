@@ -85,6 +85,32 @@ function clip(text: string, max: number) {
   return value.length > max ? value.slice(0, max - 1) + "…" : value;
 }
 
+const PLACE = "深圳|北京|上海|广州|武汉|杭州|成都|南京|重庆|天津|西安|苏州|郑州|长沙|青岛|合肥|福州|厦门|昆明|大连|沈阳|哈尔滨|济南|宁波|无锡|香港|澳门|台北|[\\u4e00-\\u9fff]{2,6}(?:省|市|区|县)";
+
+/** 去掉地名，并丢掉因此变得不完整的分句，留下还能读通的句子。 */
+export function redactPlaces(text: string) {
+  const clauses = text.split(/[，。！？；\n]/u).map((item) => item.trim()).filter(Boolean);
+  const kept = clauses.flatMap((clause) => {
+    let sentence = clause
+      .replace(new RegExp(`在(?:${PLACE})(?=做|当|从事)`, "g"), "")
+      .replace(new RegExp(`留在(?:${PLACE})`, "g"), "")
+      .replace(new RegExp(`(?:都在|人在|住在|回到|来到|去到|到了?)(?:${PLACE})`, "g"), "")
+      .replace(new RegExp(`(?:${PLACE})的`, "g"), "")
+      .replace(new RegExp(PLACE, "g"), "")
+      .replace(/^在(?=做|当|从事)/, "")
+      .replace(/(?:在|去|到|回|从|向|的)+$/u, "")
+      .replace(/^(?:的|地|得)/, "")
+      .trim();
+    if (sentence.length < 6 && !/想|做|需要|照顾|律师|父母|犹豫|工作/.test(sentence)) return [];
+    if (sentence.length < 4) return [];
+    if (/^(?:两人都|大家都|人都|都|在|和|与)/.test(sentence)) return [];
+    if (/(?:在|的|和|与|留)$/.test(sentence)) return [];
+    return [sentence];
+  });
+  if (!kept.length) return "看清这件事里，哪一步先走得动。";
+  return kept.join("，") + (/[。！？]$/.test(kept.at(-1) ?? "") ? "" : "。");
+}
+
 function clausesOf(text: string) {
   return text.split(/[，。！？；\n]/u).map((item) => item.trim()).filter(Boolean);
 }
@@ -137,7 +163,9 @@ export function respondAsCoach(input: {
     ? `${premise} 你在对话中补充了「${useful.map((answer) => clip(answer.replace(/[。！？]+$/, ""), 42)).join("」「")}」。故事会从这些细节展开。`
     : premise;
   const pack = (question: string) => ({
-    question, originalQuestion: clip(originalQuestion, 240), explorationTheme: clip(explorationTheme, 240),
+    question,
+    originalQuestion: clip(redactPlaces(originalQuestion) || "下一步可以怎么选？", 240),
+    explorationTheme: clip(redactPlaces(explorationTheme) || "看清这件事里，哪一步先走得动。", 240),
   });
   if (turn >= 3 || useful.length >= 2) return pack("");
   if (turn > 0 && confused(last)) {
@@ -196,6 +224,22 @@ export function groundProfile(profile: Profile, source: string, context: Profile
   };
 }
 
+/** 未登录示例的确认页：人物从头到尾是周晚，不把访客的职业写进她的设定。 */
+export function sampleProfile(_source: string, _context: ProfileContext, portrait: Profile["portrait"]): Profile {
+  return {
+    name: "周晚",
+    portrait,
+    age: "三十二岁",
+    occupation: "书店选书人",
+    stage: "官方示例",
+    situation: "官方示例人物周晚，在社区书店做选书人。你写下的处境只留在开场说明和最后的回望里，不改她的职业、家人和后文。",
+    relations: "妹妹周宁、外甥小满、店主老沈、编辑阿禾。",
+    resources: "她在书店的六年，以及出版社给出的两周考虑。",
+    constraints: "周四晚上已经许给小满。口述稿和儿童角都要在同一周里答复。",
+    fixedFacts: "人物是周晚。访客的原话不写进章节。",
+  };
+}
+
 export function demoProfile(source: string, context: ProfileContext, portrait: Profile["portrait"]): Profile {
   const text = source.trim() || "她正站在自己的生活里。";
   return groundProfile({
@@ -214,24 +258,21 @@ export function demoProfile(source: string, context: ProfileContext, portrait: P
 
 export function adaptPersonalPremise(bundle: PersonalStory, notes: CreationNotes): PersonalStory {
   const source = notes.sourceSituation.trim();
-  if (!source) return bundle;
   const story = structuredClone(bundle.story);
-  story.situation.who = clip(source, 500);
-  story.situation.wants = clip(notes.intention || notes.explorationTheme || story.situation.wants, 500);
-  if (notes.lifeNotes.bonds.trim()) story.situation.constraints = [clip(notes.lifeNotes.bonds, 240)];
-  if (!reflects(source, story.card.tagline)) story.card.tagline = clip(firstClause(source), 42);
-  if (notes.originalQuestion.trim()) story.card.question = clip(notes.originalQuestion, 120);
-  const opening = story.chapters[0];
-  if (opening && !reflects(source, opening.title)) opening.title = clip(firstClause(source), 18);
-  const fork = opening?.forks[0];
-  if (fork && !fork.scenes.some((scene) => reflects(source, scene))) {
-    fork.scenes = [`${clip(firstClause(source), 80)}。这件事还放在她心上，下面的日子从这里长出来。`, ...fork.scenes];
+  // 周晚的章节不能再被访客原话拼进去。开场和回望字段仍可以记下她的问题。
+  const officialSample = story.id === "zhou-wan-thursday-nights";
+  if (source && !officialSample) {
+    const fork = story.chapters[0]?.forks[0];
+    const bridge = `${clip(firstClause(source), 80)}。这是你写下的处境。下面仍是官方示例《${story.card.name}》，不是按这段处境新写的。`;
+    if (fork && !fork.scenes.some((scene) => scene.startsWith(clip(firstClause(source), 40)))) {
+      fork.scenes = [bridge, ...fork.scenes];
+    }
   }
   return {
     ...bundle,
     intention: notes.intention.trim() || bundle.intention,
-    originalQuestion: notes.originalQuestion.trim() || bundle.originalQuestion,
-    explorationTheme: notes.explorationTheme.trim() || bundle.explorationTheme,
+    originalQuestion: redactPlaces(notes.originalQuestion.trim()) || notes.originalQuestion.trim() || bundle.originalQuestion,
+    explorationTheme: redactPlaces(notes.explorationTheme.trim()) || notes.explorationTheme.trim() || bundle.explorationTheme,
     story,
   };
 }

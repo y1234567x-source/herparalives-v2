@@ -137,9 +137,9 @@ export default function LoginOverlay({
             </>
           ) : (
             <>
-              欢迎回来，
+              {auth.configured ? "用手机号，" : "登录还没开放。"}
               <br />
-              走过人生的你。
+              {auth.configured ? "记下你走过的人生。" : "可以先以游客继续。"}
             </>
           )}
         </h2>
@@ -162,6 +162,16 @@ export default function LoginOverlay({
             <small className="login-note">
               游客也可体验完整样篇，记录暂存在本机。
             </small>
+          </>
+        ) : !auth.configured ? (
+          <>
+            <p className="login-copy">短信还不能发送。游客记录会留在这台设备。</p>
+            <p className="login-availability">
+              短信登录暂未开放。你可以先以游客身份体验故事馆，或走完一段示例的「我的平行人生」。碎片、图鉴和示例进度留在本机。
+            </p>
+            <button className="login-guest" type="button" onClick={onGuest}>
+              先以游客身份继续
+            </button>
           </>
         ) : (
           <form onSubmit={verify} aria-busy={busy}>
@@ -215,11 +225,6 @@ export default function LoginOverlay({
                 </button>
               </div>
             </label>
-            {!auth.configured && (
-              <p className="login-availability">
-                短信登录暂未开放。你可以先以游客身份体验，碎片与图鉴仍会留在本机。
-              </p>
-            )}
             <p className="login-message" role="status">
               {message}
             </p>

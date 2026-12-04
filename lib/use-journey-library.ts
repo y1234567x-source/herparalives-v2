@@ -13,6 +13,7 @@ export function useJourneyLibrary(userId?: string) {
   const [status, setStatus] = useState("记录保存在这台设备");
   const [guestCount, setGuestCount] = useState(0);
   const [revision, setRevision] = useState(0);
+  const [ready, setReady] = useState(false);
   const active = useRef<{
     owner?: string;
     records: JourneyRecord[];
@@ -48,6 +49,7 @@ export function useJourneyLibrary(userId?: string) {
   }, []);
 
   useEffect(() => {
+    setReady(false);
     let records: JourneyRecord[] = [];
     try {
       records = parseLibrary(
@@ -84,6 +86,7 @@ export function useJourneyLibrary(userId?: string) {
     setLibrary(records);
     setStatus(userId ? "正在同步云端记录…" : "记录保存在这台设备");
     setRevision((v) => v + 1);
+    setReady(true);
   }, [userId]);
 
   const sync = useCallback(async () => {
@@ -207,8 +210,10 @@ export function useJourneyLibrary(userId?: string) {
       setStatus("暂时无法读取游客记录。");
     }
   };
+  const ownerMatches = active.current.owner === userId;
   return {
-    library: active.current.owner === userId ? library : [],
+    library: ownerMatches ? library : [],
+    ready: ready && ownerMatches,
     status,
     persist,
     sync,

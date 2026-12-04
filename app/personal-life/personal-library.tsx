@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import StoryBook from "./story-book";
 import { ChoiceFeedback, ReadingPassage, StoryReader } from "../story-reading";
 import { StoryChapterIntro, StoryChapterReview, StoryEnding, StoryOpening } from "../story-stages";
@@ -12,8 +13,14 @@ import {
 import type { PrivateJourney } from "@/server/personal-reflection-store";
 import LaunchPanel from "./launch-panel";
 import { adaptPersonalPremise, type CreationNotes } from "@/lib/personal-coach";
+import type { AuthStatus } from "@/lib/auth-contract";
 import { findFork } from "@/lib/journey";
+import { guestCreationCall, guestLibraryCall } from "@/lib/personal-guest";
+import LoginOverlay from "../login-overlay";
 import PersonalReflection from "./reflection";
+import { launchRequest } from "./launch-request";
+
+let guestActive = false;
 
 type StoryEntry = { id: string; name: string; title: string };
 type JourneyEntry = Pick<PrivateJourney, "id" | "story_id" | "completed" | "reflection_status">;
@@ -25,6 +32,7 @@ type Listing = { stories: StoryEntry[]; journeys: JourneyEntry[]; resume?: Resum
 type Loaded = { journey: PrivateJourney; bundle: PersonalStory };
 
 async function request<T>(body?: unknown, id?: string): Promise<T> {
+  if (guestActive) return guestLibraryCall<T>(body, id);
   const result = await fetch("/api/personal-life" + (id ? "?id=" + encodeURIComponent(id) : ""), {
     cache: "no-store",
     ...(body !== undefined && { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }),
@@ -40,7 +48,11 @@ function statusOf(journey: PrivateJourney) {
   return journey.reflection_status;
 }
 
-export default function PersonalLibrary({ demo = false }: { demo?: boolean }) {
+export default function PersonalLibrary({ demo = false, forceGuest = false }: { demo?: boolean; forceGuest?: boolean }) {
+  const router = useRouter();
+  const [auth, setAuth] = useState<AuthStatus>();
+  const [preferGuest, setPreferGuest] = useState(false);
+  const [loginOpen, setLoginOpen] = useState(false);
   const [listing, setListing] = useState<Listing>();
   const [loaded, setLoaded] = useState<Loaded>();
   const [error, setError] = useState("");
@@ -55,6 +67,28 @@ export default function PersonalLibrary({ demo = false }: { demo?: boolean }) {
   const [requestedId, setRequestedId] = useState<string>();
   const activeId = loaded?.journey.id;
   const running = loaded && statusOf(loaded.journey) === "generating";
+  const ready = forceGuest || auth !== undefined;
+  const signedIn = !forceGuest && Boolean(auth?.userId);
+  const local = forceGuest || preferGuest || (ready && !signedIn && !auth?.configured);
+  const choosing = ready && !local && !signedIn;
+  guestActive = local;
+  const root = forceGuest ? "/personal-life/demo" : "/personal-life";
+
+  useEffect(() => {
+    if (forceGuest) return;
+    let cancelled = false;
+    fetch("/api/auth/status", { cache: "no-store" })
+      .then((response) => response.json())
+      .then((status: AuthStatus) => { if (!cancelled) setAuth(status); })
+      .catch(() => { if (!cancelled) setAuth({ configured: false }); });
+    return () => { cancelled = true; };
+  }, [forceGuest]);
+
+  useEffect(() => {
+    if (!ready || signedIn || local) return;
+    const params = new URLSearchParams(location.search);
+    if (params.get("journey") || params.get("shelf") === "stories") setPreferGuest(true);
+  }, [ready, signedIn, local]);
 
   useEffect(() => {
     const params = new URLSearchParams(location.search);
@@ -68,14 +102,15 @@ export default function PersonalLibrary({ demo = false }: { demo?: boolean }) {
   }, []);
 
   useEffect(() => {
+    if (!ready || (!signedIn && !local)) return;
     let cancelled = false;
     request<Listing>().then((data) => { if (!cancelled) setListing(data); })
       .catch((cause: Error) => { if (!cancelled) setError(cause.message); });
     return () => { cancelled = true; };
-  }, []);
+  }, [ready, signedIn, local]);
 
   useEffect(() => {
-    if (!requestedId) return;
+    if (!requestedId || !ready || (!signedIn && !local)) return;
     let cancelled = false;
     request<Loaded>(undefined, requestedId).then((data) => {
       if (cancelled) return;
@@ -85,7 +120,7 @@ export default function PersonalLibrary({ demo = false }: { demo?: boolean }) {
       setShowReflection(/^#(?:reflection|life-(?:insight|narrative|trajectory|choices|notes))$/.test(hash));
     }).catch((cause: Error) => { if (!cancelled) setError(cause.message); });
     return () => { cancelled = true; };
-  }, [requestedId]);
+  }, [requestedId, ready, signedIn, local]);
 
   useEffect(() => {
     if (!activeId || !running) return;
@@ -124,31 +159,31 @@ export default function PersonalLibrary({ demo = false }: { demo?: boolean }) {
     setEditingIntent(false);
     setShelf(false);
     setShowReflection(reflection);
-    history.replaceState(null, "", "/personal-life?journey=" + id + (reflection ? "#reflection" : ""));
+    history.replaceState(null, "", root + "?journey=" + id + (reflection ? "#reflection" : ""));
     window.scrollTo(0, 0);
   }
 
   function openShelf() {
     setShelf(true);
-    history.replaceState(null, "", "/personal-life?shelf=stories");
+    history.replaceState(null, "", root + "?shelf=stories");
     window.scrollTo(0, 0);
   }
   function closeShelf() {
     setShelf(false);
-    history.replaceState(null, "", "/personal-life");
+    history.replaceState(null, "", root);
   }
 
   function enterReflection() {
     if (!loaded) return;
     setShowReflection(true);
-    history.replaceState(null, "", "/personal-life?journey=" + loaded.journey.id + "#reflection");
+    history.replaceState(null, "", root + "?journey=" + loaded.journey.id + "#reflection");
     window.scrollTo(0, 0);
   }
 
   function backToEnding() {
     if (!loaded) return;
     setShowReflection(false);
-    history.replaceState(null, "", "/personal-life?journey=" + loaded.journey.id);
+    history.replaceState(null, "", root + "?journey=" + loaded.journey.id);
     window.scrollTo(0, 0);
   }
 
@@ -157,7 +192,7 @@ export default function PersonalLibrary({ demo = false }: { demo?: boolean }) {
     setRequestedId(undefined);
     setShowReflection(false);
     setShelf(false);
-    history.replaceState(null, "", "/personal-life");
+    history.replaceState(null, "", root);
     await perform(async () => setListing(await request<Listing>()));
   }
 
@@ -240,7 +275,20 @@ export default function PersonalLibrary({ demo = false }: { demo?: boolean }) {
         </div>
       )}
       {!loaded && <div className={"pl-shell" + (motion ? " pl-motion" : "")}>
-      {!shelf && <LaunchPanel demo={demo} onStart={begin} motionPaused={!motion}
+      {!shelf && <LaunchPanel demo={demo || local} onStart={begin} motionPaused={!motion}
+        access={ready ? (local ? "guest" : choosing ? "choose" : "cloud") : "loading"}
+        request={local ? guestCreationCall : launchRequest}
+        onLogin={() => setLoginOpen(true)}
+        onUseSample={() => { if (signedIn) router.push("/personal-life/demo"); else setPreferGuest(true); }}
+        notice={local
+          ? (forceGuest
+            ? "这是示例旅程，留在这台设备，不写入账号，也不调用模型。故事是周晚的四周，你写下的话只留在开场和回望里。"
+            : auth?.configured
+              ? "这是留在本机的示例旅程，不调用模型，也不会写入账号。你将走完周晚的故事，而不是一段按你的职业新写的人生。登录后可以创建并保存自己的故事。"
+              : "短信登录暂未开放。你可以先在这台设备上走完周晚的示例：四章选择都有后果。登录与生成开放后，才会按你的处境写成新故事并保存。五种碎片各一枚可以兑换一次，入口尚未接通。")
+          : choosing
+            ? "短信登录已开放。登录后，故事会按你的处境生成，并保存到账号。也可以先走周晚的示例，四章都在这台设备上。付费和碎片兑换入口尚未接通。"
+            : undefined}
         archive={listing && <ResumeCard listing={listing} pending={pending}
           onOpen={(id, reflection) => perform(() => open(id, reflection))} onShelf={openShelf} />}
         reloadLibrary={async () => { try { setListing(await request<Listing>()); } catch { /* The entry handles unavailability. */ } }} />}
@@ -258,7 +306,9 @@ export default function PersonalLibrary({ demo = false }: { demo?: boolean }) {
       {loaded && story && facts && (
         <>
           {screen === "situation" && <StoryOpening story={story} attribution={false} disabled={pending}
-            footnote={<p className="pl-quiet-note">这是一段虚构的人生，供你体会，不作建议。</p>}
+            footnote={<p className="pl-quiet-note">{local
+              ? `你写下的方向先放在这里，不进入章节：${loaded.bundle.explorationTheme}。下面的人、资源和限制都是周晚的。`
+              : "这是一段虚构的人生，供你体会，不作建议。"}</p>}
             onStart={() => perform(async () => { await saveReading({ action: "enter", consent: false }); })}>
             <div className="personal-intent">
               {editingIntent ? <>
@@ -268,8 +318,7 @@ export default function PersonalLibrary({ demo = false }: { demo?: boolean }) {
                 <button type="button" className="secondary" disabled={pending || !intentDraft.trim()} onClick={() => perform(async () => {
                   const text = intentDraft.trim();
                   if (demo) {
-                    setLoaded((current) => current && { ...current, bundle: { ...current.bundle, intention: text,
-                      story: { ...current.bundle.story, situation: { ...current.bundle.story.situation, wants: text } } } });
+                    setLoaded((current) => current && { ...current, bundle: { ...current.bundle, intention: text } });
                   } else {
                     const saved = await request<{ bundle: PersonalStory }>({ action: "intention", storyId: loaded.journey.story_id, intention: text });
                     setLoaded((current) => current && { ...current, bundle: saved.bundle });
@@ -284,10 +333,12 @@ export default function PersonalLibrary({ demo = false }: { demo?: boolean }) {
           </StoryOpening>}
           {screen === "read" && readerPosition && (
             <StoryReader story={story} chapterIndex={readerPosition.chapterIndex} forkIndex={readerPosition.forkIndex}
+              pathStep={(facts.steps.filter((step) => step.chapterId === story.chapters[readerPosition.chapterIndex].id).length) + (feedbackFork ? 0 : 1)}
               completedChapters={chapterCount} font={font} onFontChange={changeFont}
               tools={!feedbackFork && readerPosition.fork.scenes.length > 1 && (
                 <button type="button" className="reader-mode" onClick={changeReadingMode}>{paginated ? "连续阅读" : "逐页阅读"}</button>
               )}>
+              {local && <p className="pl-sample-banner">这是周晚的章节。你写下的处境不改她的选择和后果。</p>}
               {feedbackFork && lastStep ? <>
                 <ReadingPassage fork={feedbackFork.fork} flags={flags} font={font} continuation={lastStep.option.outcome} />
                 <ChoiceFeedback option={lastStep.option} disabled={pending}
@@ -319,16 +370,16 @@ export default function PersonalLibrary({ demo = false }: { demo?: boolean }) {
           {screen === "chapter" && lastStep && reviewed && (
             <StoryChapterReview chapter={reviewed} chapterIndex={story.chapters.indexOf(reviewed)}
               name={story.card.name} choices={facts.steps.map(({ option }) => option)}
-              fragment={earned} coach={earned ? reviewed.coach[earned] : undefined} paused={!motion}
+              fragment={local ? undefined : earned} coach={earned ? reviewed.coach[earned] : undefined} paused={!motion}
               finished={Boolean(facts.ending)} disabled={pending} onContinue={() => perform(async () => {
                 await saveReading({ action: "review" });
               })}>
-              {earned && <p className="muted small">碎片已记入「我的」。</p>}
+              {earned && <p className="muted small">{local ? "这一章的碎片没有记入「我的」。兑换入口尚未接通。" : "碎片已记入「我的」。"}</p>}
             </StoryChapterReview>
           )}
           {screen === "ending" && facts.ending && (reflecting ? (
             <div className={"pl-shell" + (motion ? " pl-motion" : "")} style={{ "--pl-reading-size": font + "px" } as React.CSSProperties}>
-              <PersonalReflection key={loaded.journey.id} bundle={loaded.bundle} facts={facts}
+              <PersonalReflection key={loaded.journey.id} bundle={loaded.bundle} facts={facts} sample={local}
                 report={report} status={statusOf(loaded.journey)} initialNote={loaded.journey.reflection_note}
                 onReplay={() => start(loaded.journey.story_id)}
                 onGenerate={async (includeNote) => {
@@ -357,6 +408,15 @@ export default function PersonalLibrary({ demo = false }: { demo?: boolean }) {
       <StoryChapterIntro chapterIndex={screen === "read" ? readerPosition?.chapterIndex : undefined}
         title={readerPosition ? story?.chapters[readerPosition.chapterIndex].title : undefined} journeyKey={activeId} paused={!motion} />
       <p className="game-endnote">人物与未来均为虚构 · 不替你选择人生</p>
+      {loginOpen && <LoginOverlay reason="account" auth={auth ?? { configured: false }}
+        onClose={() => setLoginOpen(false)}
+        onGuest={() => { setLoginOpen(false); if (!signedIn) setPreferGuest(true); }}
+        onSuccess={(user) => {
+          setAuth({ configured: true, ...user });
+          setPreferGuest(false);
+          setLoginOpen(false);
+          if (forceGuest) router.push("/personal-life");
+        }} />}
     </main>
   );
 }
