@@ -52,7 +52,7 @@
 .pl-point { position: absolute; border: 1px solid white; width: .67rem; height: .67rem; border-radius: 50%; transform: translate(-50%, -50%); cursor: pointer; }
 .pl-point::after { content: ""; position: absolute; inset: -.35rem; }
 .pl-axis { display: grid; gap: .15rem; text-align: center; font-size: .95rem; color: var(--ink); }
-.pl-axis button { min-width: 0; padding-inline: .1rem; overflow-wrap: anywhere; word-break: normal; white-space: normal; line-height: 1.35; font-size: 14px; }
+.pl-axis button { min-width: 0; padding-inline: .1rem; overflow-wrap: normal; word-break: keep-all; white-space: normal; line-height: 1.35; font-size: 14px; }
 .pl-chart-detail { min-height: 5rem; padding: .65rem 0; border-top: 1px solid var(--pl-fine); font-size: .9em; }
 .pl-chart-detail p { margin: .2rem 0; }
 .pl-muted { color: #3f3658; }
@@ -304,12 +304,14 @@
 }
 .pl-create-main fieldset { margin-top: .8rem; }
 .pl-jelly-input { position: relative; }
+.pl-jelly-field { position: relative; }
 .pl-shell .pl-jelly-input textarea:not([type=checkbox]):not([type=radio]):not([type=range]) {
-  display: block; min-height: 8.5rem; padding: 1rem 3.2rem 2.8rem 1rem; border-radius: 1.1rem; resize: vertical;
+  display: block; width: 100%; min-height: 8.5rem; max-height: 18rem; field-sizing: content;
+  padding: 1rem 3.2rem 1rem 1rem; border-radius: 1.1rem; resize: vertical; overflow: auto;
 }
 .pl-jelly-input .pl-count {
-  position: absolute; left: .9rem; right: auto; bottom: .55rem; pointer-events: none;
-  color: var(--muted); font-size: 15px; line-height: 1.2; background: #fffdfd; border-radius: .35rem;
+  position: static; display: block; margin: .45rem .15rem 0; text-align: right; pointer-events: none;
+  color: var(--muted); font-size: 15px; line-height: 1.4; background: transparent;
 }
 .pl-mic-slot { position: absolute; right: .45rem; bottom: .4rem; }
 .pl-mic { width: 2rem; height: 2rem; border-radius: 999px; color: #7c7099; display: grid; place-items: center; }

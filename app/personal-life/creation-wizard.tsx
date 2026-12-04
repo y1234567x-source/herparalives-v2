@@ -280,11 +280,13 @@ export default function CreationWizard({ id, draft, remaining, modelAvailable, d
         </ul>
         <label htmlFor="pl-situation">写下这件事</label>
         <div className="pl-jelly-input">
-          <textarea id="pl-situation" rows={5} maxLength={500} aria-invalid={Boolean(hint)}
-            aria-describedby={hint ? "pl-writing-cues pl-writing-privacy pl-writing-hint" : "pl-writing-cues pl-writing-privacy"}
-            placeholder="可以从上面任意一句写起。" value={issue.situation}
-            onChange={(event) => updateIssue({ ...issue, situation: event.target.value })} />
-          <SpeechInput embedded onText={(text) => updateIssue({ ...issue, situation: [issue.situation.trim(), text].filter(Boolean).join("\n").slice(0, 500) })} />
+          <div className="pl-jelly-field">
+            <textarea id="pl-situation" rows={5} maxLength={500} aria-invalid={Boolean(hint)}
+              aria-describedby={hint ? "pl-writing-cues pl-writing-privacy pl-writing-hint" : "pl-writing-cues pl-writing-privacy"}
+              placeholder="可以从上面任意一句写起。" value={issue.situation}
+              onChange={(event) => updateIssue({ ...issue, situation: event.target.value })} />
+            <SpeechInput embedded onText={(text) => updateIssue({ ...issue, situation: [issue.situation.trim(), text].filter(Boolean).join("\n").slice(0, 500) })} />
+          </div>
           <span className="pl-count">{situationCharacters([issue.situation]).length} 字 · {issue.situation.length}/500</span>
         </div>
         {hint && <p className="pl-hint" id="pl-writing-hint" role="alert" ref={hintRef}>{hint}</p>}
