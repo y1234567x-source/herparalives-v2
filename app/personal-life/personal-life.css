@@ -72,16 +72,21 @@
 .pl-tension > div { display: flex; align-items: center; justify-content: center; gap: 1em; flex-wrap: wrap; text-align: center; color: var(--pl-violet); }
 .pl-constraints > div { padding: .7em 0; border-bottom: 1px solid var(--pl-fine); display: grid; grid-template-columns: minmax(7em, .4fr) minmax(0, 1fr); gap: .55em; }
 .pl-constraints dt { font-weight: 650; color: var(--pl-violet); }
-.pl-prompts, .pl-agreement { min-inline-size: 0; padding: 0; border: 0; width: 100%; }
-.pl-prompts label, .pl-agreement label, .pl-generation label, .pl-consent { display: flex; min-height: 44px; align-items: baseline; gap: .4em; padding-block: .52em; }
-.pl-agreement { display: flex; flex-flow: row wrap; gap: .35rem 1rem; align-items: center; }
-.pl-agreement label {
-  flex: 0 0 auto; width: auto; min-width: max-content; white-space: nowrap;
-  overflow-wrap: normal; word-break: keep-all;
+.pl-prompts, .pl-agreement {
+  display: flex; flex-direction: column; align-items: stretch; gap: .85rem;
+  width: 100%; min-inline-size: 0; margin: 1rem 0 0; padding: 0; border: 0;
 }
-.pl-prompts label { justify-content: flex-start; align-items: flex-start; overflow-wrap: normal; word-break: keep-all; }
-.pl-prompts label input, .pl-agreement label input { flex: none; margin-top: .35rem; }
-.pl-prompts > div { padding-block: .5rem; }
+.pl-agreement { flex-direction: row; flex-wrap: wrap; align-items: center; gap: .75rem 1.75rem; }
+.pl-prompts > div { width: 100%; min-width: 0; }
+.pl-prompts label, .pl-agreement label, .pl-generation label, .pl-consent {
+  display: flex; flex-direction: row; align-items: flex-start; justify-content: flex-start;
+  gap: .7rem; width: 100%; min-width: 0; margin: 0; letter-spacing: 0; text-align: left;
+}
+.pl-agreement label { width: auto; flex: 0 0 auto; align-items: center; white-space: nowrap; }
+.pl-prompts label span, .pl-agreement label span {
+  flex: 1 1 auto; min-width: 0; text-align: left; line-height: 1.75; letter-spacing: 0; overflow-wrap: break-word;
+}
+.pl-agreement label span { flex: 0 0 auto; white-space: nowrap; overflow-wrap: normal; }
 .pl-shell input { accent-color: var(--pl-violet); }
 .pl-writing { display: grid; gap: .5em; margin: 1.2em 0; }
 .pl-writing textarea { padding: .7em; width: 100%; resize: vertical; color: var(--ink); font: inherit; border: 1px solid var(--pl-fine); border-radius: .7rem; background: #fffcff; }
@@ -110,12 +115,22 @@
 .pl-create label, .pl-departure label, .pl-replay-intention { display: grid; gap: .3rem; margin: .85rem 0; font-size: 1rem; }
 .pl-shell label.pl-consent { display: flex; align-items: flex-start; gap: .65rem; }
 .pl-shell .pl-consent input { flex: 0 0 auto; margin-top: .3rem; }
-.pl-shell :is(input:not([type=checkbox]), select, textarea) {
+.pl-shell :is(input:not([type=checkbox]):not([type=radio]):not([type=range]), select, textarea) {
   width: 100%; min-width: 0; max-width: 100%; box-sizing: border-box;
   border: 1px solid var(--pl-fine); border-radius: .65rem;
   padding: .68rem .8rem; font: inherit; font-size: 1rem; color: inherit; background: var(--surface);
 }
-.pl-dialog textarea, .pl-fields textarea, .pl-profile-premise textarea { overflow-wrap: anywhere; white-space: pre-wrap; }
+.pl-shell input[type="radio"] {
+  width: 1.15rem; height: 1.15rem; min-width: 1.15rem; max-width: 1.15rem;
+  margin: .28rem 0 0; padding: 0; flex: 0 0 1.15rem; accent-color: var(--pl-violet);
+}
+.pl-dialog label, .pl-profile-premise, .pl-fields > label { min-width: 0; max-width: 100%; overflow: hidden; }
+.pl-dialog textarea, .pl-fields textarea, .pl-profile-premise textarea {
+  display: block; box-sizing: border-box; width: 100%; max-width: 100%; min-width: 0;
+  height: auto; min-height: 6.5rem; max-height: 14rem; overflow: auto;
+  padding-bottom: 1rem; line-height: 1.7;
+  overflow-wrap: anywhere; white-space: pre-wrap; word-break: break-word;
+}
 .pl-shell input[type=range] { accent-color: var(--pl-violet); }
 .pl-shell [aria-pressed=true].secondary { background-color: var(--pl-mist); border-color: var(--pl-violet); }
 .pl-shell :disabled { opacity: .62; cursor: not-allowed; }
@@ -378,11 +393,28 @@
 .pl-shell .pl-ritual-stage { width: 100%; padding: 0; border: 0; background: none; }
 .pl-ritual-stage .pl-round-title { font: 1.02rem/1.8 var(--serif); }
 .pl-ritual-stage .pl-card-hand {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  max-width: 40rem;
+  grid-template-columns: repeat(3, minmax(12rem, 1fr));
+  max-width: 56rem;
   margin-inline: auto;
-  gap: clamp(.65rem, 3vw, 1.6rem);
+  gap: clamp(.85rem, 2vw, 1.4rem);
   margin-block: 1.25rem;
+  align-items: stretch;
+}
+.pl-card-open {
+  display: flex; flex-direction: column; gap: .55rem; min-width: 0; min-height: 18rem;
+  padding: 1.15rem 1rem 1rem; border-radius: 1.1rem; text-align: center; overflow: visible;
+  background: rgba(255, 252, 255, .96); border: 1px solid rgba(143, 116, 181, .35);
+  box-shadow: 0 12px 32px rgba(76, 54, 110, .12);
+}
+.pl-card-open h3 { margin: 0; font-size: 1.2rem; line-height: 1.4; }
+.pl-card-open p, .pl-card-open blockquote {
+  margin: 0; font: 1rem/1.7 var(--serif); overflow-wrap: break-word; word-break: normal; text-align: left;
+}
+.pl-card-open .pl-card-meaning { text-align: center; }
+.pl-card-open blockquote { border-top: 1px solid var(--journey-rule); padding-top: .55rem; }
+.pl-card-open .secondary { margin-top: auto; align-self: center; white-space: nowrap; }
+.pl-ritual-stage .pl-flip-back {
+  min-height: 16rem; width: 100%; position: relative;
 }
 .pl-ritual-stage .pl-card-hand.is-focused {
   grid-template-columns: minmax(0, 18rem);
@@ -475,6 +507,7 @@
 .pl-flip.is-open { transform: rotateY(180deg); }
 .pl-flip.is-rest { opacity: .72; }
 .pl-flip-face { position: absolute; inset: 0; border-radius: 1.1rem; backface-visibility: hidden; overflow: hidden; overflow-wrap: normal; word-break: keep-all; }
+.pl-ritual-stage button.pl-flip-back { position: relative; aspect-ratio: 2 / 3.15; min-height: 16rem; }
 .pl-flip-back {
   width: 100%; border: 1px solid rgba(120, 96, 160, .42); color: #6d5b86; display: grid; place-items: center;
   background:

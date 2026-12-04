@@ -371,7 +371,7 @@ export default function PersonalLibrary({ demo = false, forceGuest = false }: { 
           {screen === "chapter" && lastStep && reviewed && (
             <StoryChapterReview chapter={reviewed} chapterIndex={story.chapters.indexOf(reviewed)}
               name={story.card.name} choices={facts.steps.map(({ option }) => option)}
-              fragment={earned} coach={earned ? reviewed.coach[earned] : undefined} paused={!motion}
+              fragment={local ? undefined : earned} coach={earned ? reviewed.coach[earned] : undefined} paused={!motion}
               finished={Boolean(facts.ending)} disabled={pending} onContinue={() => perform(async () => {
                 await saveReading({ action: "review" });
               })}>

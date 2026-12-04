@@ -32,7 +32,6 @@ export default function Departure({ initial, onExit, onStart, motionPaused, requ
   const [round, setRound] = useState(0);
   const [cards, setCards] = useState(() => drawOptions(0, []));
   const [history, setHistory] = useState<Card[]>([]);
-  const [openId, setOpenId] = useState<string>();
   const [leaving, setLeaving] = useState(false);
   const [error, setError] = useState("");
   const [paused, setPaused] = useState(false);
@@ -77,10 +76,18 @@ export default function Departure({ initial, onExit, onStart, motionPaused, requ
   function nextRound(next: number) {
     setRound(next);
     setCards(next < ROUNDS.length ? drawOptions(next, history.map(({ id }) => id)) : []);
-    setOpenId(undefined);
   }
-  const opened = cards.find((card) => card.id === openId);
-  const unopened = cards.filter((card) => !history.some((item) => item.id === card.id));
+  const revealed = new Set(history.map((card) => card.id));
+  const unopened = cards.filter((card) => !revealed.has(card.id));
+  function reveal(card: Card) {
+    setHistory((previous) => previous.some((item) => item.id === card.id) ? previous : [...previous, card]);
+  }
+  function revealRest() {
+    setHistory((previous) => {
+      const known = new Set(previous.map((item) => item.id));
+      return [...previous, ...cards.filter((card) => !known.has(card.id))];
+    });
+  }
   function enterStory() {
     if (!job.story_id) return;
     const go = () => action(() => onStart(job.story_id!));
@@ -95,34 +102,30 @@ export default function Departure({ initial, onExit, onStart, motionPaused, requ
     </div>
     <fieldset disabled={busy} className="pl-ritual-stage">
       {round < ROUNDS.length && <p className="pl-round-title">{ROUNDS[round]}</p>}
-      {cards.length > 0 && <div className="pl-card-hand">{cards.map((card) =>
-        <div key={card.id} className={"pl-flip" + (openId === card.id ? " is-open" : "")}>
-          <button type="button" className="pl-flip-face pl-flip-back" aria-label={`翻开${card.name}`}
-            onClick={() => { setOpenId(card.id); setHistory((previous) => previous.some((item) => item.id === card.id) ? previous : [...previous, card]); }}>
-            <span className="pl-back-pattern" aria-hidden="true" />
-            <span className="pl-back-seal" aria-hidden="true">✧</span>
-            <span className="pl-back-caption" aria-hidden="true">翻开一张牌</span>
+      {cards.length > 0 && <div className="pl-card-hand">{cards.map((card) => revealed.has(card.id) ? (
+        <article className="pl-card-open" key={card.id}>
+          <p aria-hidden="true" className="pl-card-symbol">{card.symbol}</p>
+          <h3>{card.name}</h3>
+          <span className="pl-card-meaning">{card.meaning}</span>
+          <p className="pl-card-message">{card.reading}</p>
+          <blockquote>{card.prompt}</blockquote>
+          <button type="button" className="secondary" onClick={() => unopened.length ? revealRest() : nextRound(Math.min(round + 1, ROUNDS.length))}>
+            {unopened.length ? "翻开其余的牌" : round < ROUNDS.length - 1 ? "下一轮" : "收起"}
           </button>
-          <div className="pl-flip-face pl-flip-front" aria-hidden={openId !== card.id} inert={openId === card.id ? undefined : true}>
-            <p aria-hidden="true" className="pl-card-symbol">{card.symbol}</p>
-            <h3>{card.name}</h3>
-            <span className="pl-card-meaning">{card.meaning}</span>
-            <p className="pl-card-message">{card.reading}</p>
-            <blockquote>{card.prompt}</blockquote>
-            <button type="button" className="secondary" onClick={() => {
-              if (unopened.length) { setOpenId(undefined); return; }
-              nextRound(Math.min(round + 1, ROUNDS.length));
-            }}>
-              {unopened.length ? "翻开其余的牌" : round < ROUNDS.length - 1 ? "下一轮" : "收起"}
-            </button>
-          </div>
-        </div>)}</div>}
+        </article>
+      ) : (
+        <button type="button" className="pl-flip pl-flip-back" key={card.id} aria-label={`翻开${card.name}`} onClick={() => reveal(card)}>
+          <span className="pl-back-pattern" aria-hidden="true" />
+          <span className="pl-back-seal" aria-hidden="true">✧</span>
+          <span className="pl-back-caption" aria-hidden="true">翻开一张牌</span>
+        </button>
+      ))}</div>}
       <div className="pl-actions">
         {round < ROUNDS.length ? <>
-          {!opened && <button type="button" className="pl-link" onClick={() => nextRound(round + 1)}>跳过这一轮</button>}
+          {unopened.length === cards.length && <button type="button" className="pl-link" onClick={() => nextRound(round + 1)}>跳过这一轮</button>}
           <button type="button" className="pl-link" onClick={() => nextRound(ROUNDS.length)}>结束抽卡</button>
         </> : history.length < INSPIRATION_CARDS.length &&
-          <button type="button" className="secondary" onClick={() => { setOpenId(undefined); setCards(drawOptions(round, history.map(({ id }) => id))); }}>自由抽牌</button>}
+          <button type="button" className="secondary" onClick={() => setCards(drawOptions(round, history.map(({ id }) => id)))}>自由抽牌</button>}
       </div>
       {job.status === "ready" && job.story_id && <button type="button" className="primary pl-ritual-enter" onClick={enterStory}>{sample ? "打开示例故事" : "打开专属故事"}</button>}
       <div className="pl-ritual-footer">

@@ -85,17 +85,30 @@ function clip(text: string, max: number) {
   return value.length > max ? value.slice(0, max - 1) + "…" : value;
 }
 
-const PLACE_NAMES = /深圳|北京|上海|广州|武汉|杭州|成都|南京|重庆|天津|西安|苏州|郑州|长沙|青岛|合肥|福州|厦门|昆明|大连|沈阳|哈尔滨|济南|宁波|无锡|香港|澳门|台北/g;
+const PLACE = "深圳|北京|上海|广州|武汉|杭州|成都|南京|重庆|天津|西安|苏州|郑州|长沙|青岛|合肥|福州|厦门|昆明|大连|沈阳|哈尔滨|济南|宁波|无锡|香港|澳门|台北|[\\u4e00-\\u9fff]{2,6}(?:省|市|区|县)";
 
-/** 自动整理的方向不保留地名，避免和「请去掉地点」互相矛盾。 */
+/** 去掉地名，并丢掉因此变得不完整的分句，留下还能读通的句子。 */
 export function redactPlaces(text: string) {
-  return text
-    .replace(/[\u4e00-\u9fff]{2,6}(?:省|市|区|县)/g, "")
-    .replace(PLACE_NAMES, "")
-    .replace(/[，、]{2,}/g, "，")
-    .replace(/^[，、\s]+|[，、\s]+$/g, "")
-    .replace(/\s{2,}/g, " ")
-    .trim();
+  const clauses = text.split(/[，。！？；\n]/u).map((item) => item.trim()).filter(Boolean);
+  const kept = clauses.flatMap((clause) => {
+    let sentence = clause
+      .replace(new RegExp(`在(?:${PLACE})(?=做|当|从事)`, "g"), "")
+      .replace(new RegExp(`留在(?:${PLACE})`, "g"), "")
+      .replace(new RegExp(`(?:都在|人在|住在|回到|来到|去到|到了?)(?:${PLACE})`, "g"), "")
+      .replace(new RegExp(`(?:${PLACE})的`, "g"), "")
+      .replace(new RegExp(PLACE, "g"), "")
+      .replace(/^在(?=做|当|从事)/, "")
+      .replace(/(?:在|去|到|回|从|向|的)+$/u, "")
+      .replace(/^(?:的|地|得)/, "")
+      .trim();
+    if (sentence.length < 6 && !/想|做|需要|照顾|律师|父母|犹豫|工作/.test(sentence)) return [];
+    if (sentence.length < 4) return [];
+    if (/^(?:两人都|大家都|人都|都|在|和|与)/.test(sentence)) return [];
+    if (/(?:在|的|和|与|留)$/.test(sentence)) return [];
+    return [sentence];
+  });
+  if (!kept.length) return "看清这件事里，哪一步先走得动。";
+  return kept.join("，") + (/[。！？]$/.test(kept.at(-1) ?? "") ? "" : "。");
 }
 
 function clausesOf(text: string) {

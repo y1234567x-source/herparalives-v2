@@ -84,7 +84,11 @@ test("the sample confirmation uses 陈映真 and a stated occupation", () => {
   assert.equal(profile.name, "陈映真");
   assert.equal(profile.occupation, "律师");
   assert.match(profile.situation, /官方示例人物是陈映真/);
-  assert.equal(redactPlaces("在深圳做律师，武汉的父母需要照护"), "在做律师，的父母需要照护");
+  assert.equal(
+    redactPlaces("在深圳做律师已经六年，两人都在武汉。留在深圳冲这一年，武汉的父母需要长期照护"),
+    "做律师已经六年，父母需要长期照护。",
+  );
+  assert.doesNotMatch(redactPlaces("在深圳做律师已经六年，两人都在武汉。"), /在做|两人都在|留在冲/);
 });
 
 
