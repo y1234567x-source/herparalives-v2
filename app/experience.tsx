@@ -21,7 +21,7 @@ import {
   earnedFragments,
   traverse,
 } from "@/lib/journey";
-import { resolveGameScreen, type GameScreen } from "@/lib/game-navigation";
+import { resolveGameScreen, screenForRestoredPath, type GameScreen } from "@/lib/game-navigation";
 import ShareControls from "./share-controls";
 import StorySurvey from "./story-survey";
 
@@ -191,15 +191,7 @@ export default function Experience({ demo = false }: { demo?: boolean }) {
     setFeedback(null);
     runId.current = record.id;
     const restoredPath = traverse(restored.story, restored.choices);
-    go(
-      restored.choices.length === 0
-        ? "situation"
-        : restoredPath.chapterJustCompleted
-          ? "chapter"
-          : restoredPath.finished
-            ? "ending"
-            : "read",
-    );
+    go(screenForRestoredPath(restored.choices.length, restoredPath.finished, restoredPath.chapterJustCompleted));
   };
   const requestDraw = (action: () => void) => {
     if (auth.userLabel || guestDrawAllowed.current) {
@@ -336,14 +328,7 @@ export default function Experience({ demo = false }: { demo?: boolean }) {
           share={<ShareControls />}
           onContinue={
             choices.length
-              ? () =>
-                  go(
-                    path.chapterJustCompleted
-                      ? "chapter"
-                      : path.finished
-                        ? "ending"
-                        : "read",
-                  )
+              ? () => go(screenForRestoredPath(choices.length, path.finished, path.chapterJustCompleted))
               : library[0]
                 ? () => resumeRecord(library[0])
                 : undefined
@@ -356,6 +341,7 @@ export default function Experience({ demo = false }: { demo?: boolean }) {
       {view === "situation" && <StoryOpening story={story} onStart={() => go("read")} />}
       {view === "read" && (
         <StoryReader story={story} chapterIndex={readerChapterIndex} forkIndex={forkIndex}
+          pathStep={(path.chapterCounts[readerChapterIndex] ?? 0) + 1}
           completedChapters={path.boundaries.length} font={font} onFontChange={setFont}>
           <ReadingPassage fork={fork} flags={flags} font={font} />
           {feedback ? <ChoiceFeedback option={feedback} onContinue={next} />

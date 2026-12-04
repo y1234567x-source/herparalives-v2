@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { creationSchema, issueSchema, situationGap } from "./personal-creation.ts";
-import { adaptPersonalPremise, demoProfile, groundProfile, isStockQuestion, normalizeCoachClarification, respondAsCoach } from "./personal-coach.ts";
+import { adaptPersonalPremise, demoProfile, redactPlaces, sampleProfile, groundProfile, isStockQuestion, normalizeCoachClarification, respondAsCoach } from "./personal-coach.ts";
 import { sampleStory } from "../content/stories/sample.ts";
 
 test("a short note asks for length, and a long empty note names what is missing", () => {
@@ -72,9 +72,19 @@ test("a fixture about work adopts a heartbroken premise", () => {
     lifeNotes: { lifeStage: "", crossroads: "要不要再联系他", bonds: "", longing: "害怕自己回不去", unlived: "" },
     dialogue: [],
   });
-  assert.match(adapted.story.situation.who, /失恋/);
-  assert.match(adapted.story.situation.wants, /失去/);
-  assert.match(adapted.story.card.tagline + adapted.story.chapters[0].title + adapted.story.chapters[0].forks[0].scenes[0], /失恋/);
+  assert.equal(adapted.story.card.name, sampleStory.card.name);
+  assert.equal(adapted.story.chapters[0].title, sampleStory.chapters[0].title);
+  assert.match(adapted.story.chapters[0].forks[0].scenes[0], /失恋/);
+  assert.match(adapted.story.chapters[0].forks[0].scenes[0], /不是按这段处境新写的/);
+  assert.doesNotMatch(adapted.explorationTheme, /深圳|武汉/);
+});
+
+test("the sample confirmation uses 陈映真 and a stated occupation", () => {
+  const profile = sampleProfile("我今年34岁，在深圳做律师，武汉的父母需要长期照护，我和合伙人之间还在犹豫。", {}, "moon");
+  assert.equal(profile.name, "陈映真");
+  assert.equal(profile.occupation, "律师");
+  assert.match(profile.situation, /官方示例人物是陈映真/);
+  assert.equal(redactPlaces("在深圳做律师，武汉的父母需要照护"), "在做律师，的父母需要照护");
 });
 
 

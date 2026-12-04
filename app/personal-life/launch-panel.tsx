@@ -65,7 +65,7 @@ export default function LaunchPanel({ onStart, reloadLibrary, demo = false, arch
           : data && access !== "choose" && <button className="primary" onClick={() => setDraft({ id: crypto.randomUUID() })}>{sample ? "写下这件事" : "创建我的故事"}</button>}
         {data && !data.modelAvailable && !sample && <p className="pl-muted" role="status">故事这会儿还不能写成。可以先走示例旅程。</p>}
         {data && !data.modelAvailable && !sample && <button type="button" className="secondary" onClick={onUseSample}>先体验示例故事</button>}
-        <p className="pl-unlock-note">{notice ?? "付费开启，或用五种人生碎片各一枚兑换一次。登录后故事保存在账号；五种碎片各一枚可兑换一次，兑换入口尚未接通。"}</p>
+        {access !== "loading" && <p className="pl-unlock-note">{notice ?? "付费开启，或用五种人生碎片各一枚兑换一次。登录后故事保存在账号；五种碎片各一枚可兑换一次，兑换入口尚未接通。"}</p>}
         {access === "guest" && onLogin && <button type="button" className="pl-link" onClick={onLogin}>查看登录说明</button>}
       </div>
     </div>

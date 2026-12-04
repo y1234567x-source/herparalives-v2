@@ -39,20 +39,23 @@ export function ReadingChoices({ fork, onChoose, disabled }: {
   </>;
 }
 
-export function StoryReader({ story, chapterIndex, forkIndex, completedChapters, font, onFontChange, tools, children }: {
+export function StoryReader({ story, chapterIndex, forkIndex, pathStep, completedChapters, font, onFontChange, tools, children }: {
   story: Story;
   chapterIndex: number;
   forkIndex: number;
+  /** 本章实际走到的第几个选择。分叉故事的数组下标会跳号，显示用这个。 */
+  pathStep?: number;
   completedChapters: number;
   font: number;
   onFontChange: (size: number) => void;
   tools?: ReactNode;
   children: ReactNode;
 }) {
+  const step = pathStep ?? forkIndex + 1;
   return (
     <section className="reader">
       <div className="reader-meta">
-        <span>第 {chapterIndex + 1} 章 / 共 {story.chapters.length} 章 · 岔路 {forkIndex + 1}</span>
+        <span>第 {chapterIndex + 1} 章 / 共 {story.chapters.length} 章 · 岔路 {step}</span>
         <div>
           {tools}
           <button type="button" aria-label="减小字号" onClick={() => onFontChange(Math.max(16, font - 2))}>A−</button>

@@ -264,6 +264,11 @@ body {
 .notice,
 .situation-grid p,
 .reader-meta,
+.choice-history,
+.choice-history small,
+.muted,
+.radar + p,
+.coach,
 .echo,
 .flip-hint {
   color: #7c7099 !important;
@@ -642,4 +647,14 @@ body {
 }
 .login-guest {
   min-height: 44px;
+}
+.reader-meta,
+.choice-history,
+.choice-history small,
+.choice-history li,
+.muted,
+.coach,
+.notice,
+.situation-grid p {
+  color: #3f3658 !important;
 }

@@ -14,6 +14,14 @@ export type GameScreen = (typeof GAME_SCREENS)[number];
 export const DEFAULT_CHAPTER_BOUNDARIES = [3, 6, 9, 12, 15];
 
 // 浏览器返回只切换屏幕，不撤销已经做出的选择。历史屏幕必须匹配当前体验进度。
+/** 刷新或续读时该落在哪一屏。故事走完时，最后一选也会刚好结束本章，应留在结局。 */
+export function screenForRestoredPath(choiceCount: number, finished: boolean, chapterJustCompleted: boolean): GameScreen {
+  if (choiceCount === 0) return "situation";
+  if (finished) return "ending";
+  if (chapterJustCompleted) return "chapter";
+  return "read";
+}
+
 export function resolveGameScreen(
   value: string,
   choices: number,

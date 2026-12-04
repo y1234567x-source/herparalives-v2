@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { resolveGameScreen } from "./game-navigation.ts";
+import { resolveGameScreen, screenForRestoredPath } from "./game-navigation.ts";
 
 test("a stale browser entry cannot open a chapter reward without a finished chapter", () => {
   assert.equal(resolveGameScreen("chapter", 0, 15), "situation");
@@ -23,4 +23,11 @@ test("a finished 15-choice path stays on the ending when another fork was not ta
   assert.equal(resolveGameScreen("ending", 15, 16, boundaries, false), "chapter");
   assert.equal(resolveGameScreen("chapter", 9, 16, boundaries, false), "chapter");
   assert.equal(resolveGameScreen("ending", 8, 16, boundaries, false), "read");
+});
+
+test("refreshing a finished public story stays on the ending, not the chapter review", () => {
+  assert.equal(screenForRestoredPath(15, true, true), "ending");
+  assert.equal(screenForRestoredPath(3, false, true), "chapter");
+  assert.equal(screenForRestoredPath(1, false, false), "read");
+  assert.equal(screenForRestoredPath(0, false, false), "situation");
 });

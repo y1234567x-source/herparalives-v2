@@ -85,6 +85,19 @@ function clip(text: string, max: number) {
   return value.length > max ? value.slice(0, max - 1) + "…" : value;
 }
 
+const PLACE_NAMES = /深圳|北京|上海|广州|武汉|杭州|成都|南京|重庆|天津|西安|苏州|郑州|长沙|青岛|合肥|福州|厦门|昆明|大连|沈阳|哈尔滨|济南|宁波|无锡|香港|澳门|台北/g;
+
+/** 自动整理的方向不保留地名，避免和「请去掉地点」互相矛盾。 */
+export function redactPlaces(text: string) {
+  return text
+    .replace(/[\u4e00-\u9fff]{2,6}(?:省|市|区|县)/g, "")
+    .replace(PLACE_NAMES, "")
+    .replace(/[，、]{2,}/g, "，")
+    .replace(/^[，、\s]+|[，、\s]+$/g, "")
+    .replace(/\s{2,}/g, " ")
+    .trim();
+}
+
 function clausesOf(text: string) {
   return text.split(/[，。！？；\n]/u).map((item) => item.trim()).filter(Boolean);
 }
@@ -137,7 +150,9 @@ export function respondAsCoach(input: {
     ? `${premise} 你在对话中补充了「${useful.map((answer) => clip(answer.replace(/[。！？]+$/, ""), 42)).join("」「")}」。故事会从这些细节展开。`
     : premise;
   const pack = (question: string) => ({
-    question, originalQuestion: clip(originalQuestion, 240), explorationTheme: clip(explorationTheme, 240),
+    question,
+    originalQuestion: clip(redactPlaces(originalQuestion) || "下一步可以怎么选？", 240),
+    explorationTheme: clip(redactPlaces(explorationTheme) || "看清这件事里，哪一步先走得动。", 240),
   });
   if (turn >= 3 || useful.length >= 2) return pack("");
   if (turn > 0 && confused(last)) {
@@ -196,6 +211,28 @@ export function groundProfile(profile: Profile, source: string, context: Profile
   };
 }
 
+const occupations = /律师|医生|教师|老师|护士|设计师|工程师|会计|记者|编辑|顾问|程序员|产品经理|学生|公务员|研究员/;
+
+/** 未登录示例的确认页：人物固定为陈映真，职业若她写明了就照写，不显示「暂不设限」。 */
+export function sampleProfile(source: string, context: ProfileContext, portrait: Profile["portrait"]): Profile {
+  const text = source.trim() || "她正站在自己的生活里。";
+  const occupation = text.match(occupations)?.[0]
+    ?? text.match(/我在([^，。；]{1,16})工作/u)?.[1]
+    ?? "见示例正文";
+  return {
+    name: "陈映真",
+    portrait,
+    age: text.match(/\d{2}\s*岁/u)?.[0] ?? "成年",
+    occupation,
+    stage: "官方示例",
+    situation: clip(`官方示例人物是陈映真。你的处境只接在开头：${text}`, 240),
+    relations: "后文里的人属于《陈映真》，不是按你写下的家人重写的。",
+    resources: "临床训练、导师和病人是示例正文里的条件。",
+    constraints: "门诊、家庭和身体的限制来自示例，不会改成你的职业。",
+    fixedFacts: "人物姓名保持陈映真。",
+  };
+}
+
 export function demoProfile(source: string, context: ProfileContext, portrait: Profile["portrait"]): Profile {
   const text = source.trim() || "她正站在自己的生活里。";
   return groundProfile({
@@ -216,22 +253,16 @@ export function adaptPersonalPremise(bundle: PersonalStory, notes: CreationNotes
   const source = notes.sourceSituation.trim();
   if (!source) return bundle;
   const story = structuredClone(bundle.story);
-  story.situation.who = clip(source, 500);
-  story.situation.wants = clip(notes.intention || notes.explorationTheme || story.situation.wants, 500);
-  if (notes.lifeNotes.bonds.trim()) story.situation.constraints = [clip(notes.lifeNotes.bonds, 240)];
-  if (!reflects(source, story.card.tagline)) story.card.tagline = clip(firstClause(source), 42);
-  if (notes.originalQuestion.trim()) story.card.question = clip(notes.originalQuestion, 120);
-  const opening = story.chapters[0];
-  if (opening && !reflects(source, opening.title)) opening.title = clip(firstClause(source), 18);
-  const fork = opening?.forks[0];
-  if (fork && !fork.scenes.some((scene) => reflects(source, scene))) {
-    fork.scenes = [`${clip(firstClause(source), 80)}。这件事还放在她心上，下面的日子从这里长出来。`, ...fork.scenes];
+  const fork = story.chapters[0]?.forks[0];
+  const bridge = `${clip(firstClause(source), 80)}。这是你写下的处境。下面仍是官方示例《${story.card.name}》，不是按这段处境新写的。`;
+  if (fork && !fork.scenes.some((scene) => scene.startsWith(clip(firstClause(source), 40)))) {
+    fork.scenes = [bridge, ...fork.scenes];
   }
   return {
     ...bundle,
     intention: notes.intention.trim() || bundle.intention,
-    originalQuestion: notes.originalQuestion.trim() || bundle.originalQuestion,
-    explorationTheme: notes.explorationTheme.trim() || bundle.explorationTheme,
+    originalQuestion: redactPlaces(notes.originalQuestion.trim()) || notes.originalQuestion.trim() || bundle.originalQuestion,
+    explorationTheme: redactPlaces(notes.explorationTheme.trim()) || notes.explorationTheme.trim() || bundle.explorationTheme,
     story,
   };
 }

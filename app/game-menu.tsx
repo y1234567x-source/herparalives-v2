@@ -61,7 +61,7 @@ export default function GameMenu({ onEnter, onPersonal, onContinue, share }: Pro
           <span aria-hidden="true">✧</span>
           <span>
             <strong>也想走进自己的平行人生？</strong>
-            <small>先写下还没想清楚的事。登录开放后，会按你的处境生成并保存。</small>
+            <small>现在就可以在这台设备上走完一段示例。登录开放后，才会按你的处境生成并保存。</small>
           </span>
           <span aria-hidden="true">→</span>
         </button>

@@ -380,7 +380,7 @@ export const chenYingzhenHalfStory = storySchema.parse({
         },
       ],
       coach: {
-        stability: "你学会把“我怀疑”说成“我怀疑”。这比说得笃定难。",
+        stability: "你把“我怀疑”说清楚了，没有说成“我确定”。这比说得笃定难。",
         relationship: "你让别人分担了一次。承认一个人扛不动，需要另一种力气。",
         achievement: "你加了一个号，也少睡了半小时。她信任你，但信任不是无限的额度。",
         self: "这一章你把时间都给了别人。你自己那部分，被放在哪儿了？",

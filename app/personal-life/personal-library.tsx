@@ -306,7 +306,9 @@ export default function PersonalLibrary({ demo = false, forceGuest = false }: { 
       {loaded && story && facts && (
         <>
           {screen === "situation" && <StoryOpening story={story} attribution={false} disabled={pending}
-            footnote={<p className="pl-quiet-note">这是一段虚构的人生，供你体会，不作建议。</p>}
+            footnote={<p className="pl-quiet-note">{local
+              ? "开头那一句是你写下的处境。手里的资源、现实的限制和后文都是官方示例《陈映真》里已有的设定，不是按你的职业新生成的。"
+              : "这是一段虚构的人生，供你体会，不作建议。"}</p>}
             onStart={() => perform(async () => { await saveReading({ action: "enter", consent: false }); })}>
             <div className="personal-intent">
               {editingIntent ? <>
@@ -332,10 +334,12 @@ export default function PersonalLibrary({ demo = false, forceGuest = false }: { 
           </StoryOpening>}
           {screen === "read" && readerPosition && (
             <StoryReader story={story} chapterIndex={readerPosition.chapterIndex} forkIndex={readerPosition.forkIndex}
+              pathStep={(facts.steps.filter((step) => step.chapterId === story.chapters[readerPosition.chapterIndex].id).length) + (feedbackFork ? 0 : 1)}
               completedChapters={chapterCount} font={font} onFontChange={changeFont}
               tools={!feedbackFork && readerPosition.fork.scenes.length > 1 && (
                 <button type="button" className="reader-mode" onClick={changeReadingMode}>{paginated ? "连续阅读" : "逐页阅读"}</button>
               )}>
+              {local && <p className="pl-sample-banner">后文是官方示例《陈映真》，不是按你写下的处境新生成的。</p>}
               {feedbackFork && lastStep ? <>
                 <ReadingPassage fork={feedbackFork.fork} flags={flags} font={font} continuation={lastStep.option.outcome} />
                 <ChoiceFeedback option={lastStep.option} disabled={pending}
@@ -371,7 +375,7 @@ export default function PersonalLibrary({ demo = false, forceGuest = false }: { 
               finished={Boolean(facts.ending)} disabled={pending} onContinue={() => perform(async () => {
                 await saveReading({ action: "review" });
               })}>
-              {earned && <p className="muted small">碎片已记入「我的」。</p>}
+              {earned && <p className="muted small">{local ? "这一章的碎片没有记入「我的」。兑换入口尚未接通。" : "碎片已记入「我的」。"}</p>}
             </StoryChapterReview>
           )}
           {screen === "ending" && facts.ending && (reflecting ? (

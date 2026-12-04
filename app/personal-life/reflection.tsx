@@ -180,7 +180,7 @@ export default function PersonalReflection({ bundle, facts, report, status, init
             {report.reflectionPrompts.map((prompt, index) => (
               <div key={prompt.question}>
                 <label><input type="radio" name="reflection-prompt" checked={note.selectedPrompt === index}
-                  onChange={() => setNote({ ...note, selectedPrompt: index })} />{prompt.question}</label>
+                  onChange={() => setNote({ ...note, selectedPrompt: index })} /><span>{prompt.question}</span></label>
                 <Citations ids={prompt.evidence} facts={facts} />
               </div>
             ))}
@@ -196,7 +196,7 @@ export default function PersonalReflection({ bundle, facts, report, status, init
           <legend>这份回望与你的感受有多贴近？</legend>
           {([["agree", "认同"], ["partly", "部分认同"], ["disagree", "不认同"]] as const).map(([value, label]) =>
             <label key={value}><input type="radio" name="reflection-agreement" checked={note.agreement === value}
-              onChange={() => setNote({ ...note, agreement: value })} />{label}</label>
+              onChange={() => setNote({ ...note, agreement: value })} /><span>{label}</span></label>
           )}
         </fieldset>}
         <label className="pl-writing">我的觉察（私人）<textarea value={note.note} maxLength={2000} rows={4}
