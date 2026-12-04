@@ -6,7 +6,13 @@ import type { GenerationSummary } from "@/server/personal-generation-store";
 import { launchRequest } from "./launch-request";
 
 type Card = typeof INSPIRATION_CARDS[number];
-export function jobLabel(job: GenerationSummary) {
+export function jobLabel(job: GenerationSummary, sample = false) {
+  if (sample) {
+    if (job.status === "draft") return "示例草稿";
+    if (job.status === "failed") return "示例没有打开";
+    if (job.status === "ready") return "示例故事已准备好";
+    return "正在打开示例故事";
+  }
   if (job.status === "draft") return "脱敏草稿";
   if (job.status === "failed") return "生成已暂停";
   if (job.status === "ready") return "故事已准备好";
@@ -14,11 +20,13 @@ export function jobLabel(job: GenerationSummary) {
   const chapter = Math.ceil(job.stage / 2);
   return job.stage % 2 ? `准备第 ${chapter} 章` : `审校第 ${chapter} 章`;
 }
-export default function Departure({ initial, onExit, onStart, motionPaused }: {
+export default function Departure({ initial, onExit, onStart, motionPaused, request = launchRequest, sample = false }: {
   initial: GenerationSummary;
   onExit: () => void;
   onStart: (id: string) => Promise<void>;
   motionPaused: boolean;
+  request?: typeof launchRequest;
+  sample?: boolean;
 }) {
   const [job, setJob] = useState(initial);
   const [round, setRound] = useState(0);
@@ -38,14 +46,14 @@ export default function Departure({ initial, onExit, onStart, motionPaused }: {
     let timer: ReturnType<typeof setTimeout>;
     async function tick() {
       try {
-        const updated = await launchRequest<{ job?: GenerationSummary; busy?: boolean }>(
+        const updated = await request<{ job?: GenerationSummary; busy?: boolean }>(
           { action: "advance", id: initial.id }, undefined, controller.signal);
         if (controller.signal.aborted) return;
         if (updated.job) {
           setJob(updated.job);
           if (!["queued", "running"].includes(updated.job.status)) return;
         } else if (updated.busy) {
-          const current = await launchRequest<{ job: GenerationSummary }>(undefined, initial.id, controller.signal);
+          const current = await request<{ job: GenerationSummary }>(undefined, initial.id, controller.signal);
           setJob(current.job);
           if (!["queued", "running"].includes(current.job.status)) return;
         }
@@ -58,7 +66,7 @@ export default function Departure({ initial, onExit, onStart, motionPaused }: {
     }
     timer = setTimeout(tick, 150);
     return () => { clearTimeout(timer); controller.abort(); };
-  }, [initial.id, active, paused]);
+  }, [initial.id, active, paused, request]);
 
   async function action(run: () => Promise<void>) {
     setBusy(true); setError("");
@@ -115,14 +123,14 @@ export default function Departure({ initial, onExit, onStart, motionPaused }: {
       {job.status === "ready" && job.story_id && <button type="button" className="primary pl-ritual-enter" onClick={enterStory}>打开专属故事</button>}
       <div className="pl-ritual-footer">
       <div className="pl-generation-status">
-        <p role="status">{jobLabel(job)}<small>{completedChapters} / 5 章已审校</small></p>
+        <p role="status">{jobLabel(job, sample)}<small>{sample ? "示例故事，不调用模型" : `${completedChapters} / 5 章已审校`}</small></p>
         <progress max={5} value={completedChapters} aria-label="故事审校进度" />
       </div>
-      {active && <p className="pl-wait-note">留在这里，故事会继续准备。</p>}
+      {active && <p className="pl-wait-note">{sample ? "可以先抽牌。示例故事马上就能读。" : "留在这里，故事会继续准备。"}</p>}
       {error && <p role="alert" className="pl-error">{error}</p>}
       {paused && active && <button className="secondary" onClick={() => { setError(""); setPaused(false); }}>恢复连接</button>}
       {job.status === "failed" && <button className="primary" disabled={busy} onClick={() => action(async () => {
-        const updated = await launchRequest<{ job: GenerationSummary }>({ action: "retry", id: job.id });
+        const updated = await request<{ job: GenerationSummary }>({ action: "retry", id: job.id });
         setJob(updated.job); setPaused(false);
       })}>从上一个已保存阶段重试</button>}
       {history.length > 0 && <details className="pl-ritual-options"><summary>回看已抽到的牌</summary>
@@ -131,9 +139,9 @@ export default function Departure({ initial, onExit, onStart, motionPaused }: {
       <div className="pl-actions">
         <button className="pl-link" onClick={onExit}>返回我的人生</button>
         {job.status !== "ready" && <button className="pl-link" onClick={() => {
-          if (!window.confirm("取消这次生成并删除这份私人设定？已预留的开启次数会释放。")) return;
+          if (!window.confirm(sample ? "离开这次示例？已写的设定会从这台设备删除。" : "取消这次生成并删除这份私人设定？已预留的开启次数会释放。")) return;
           setPaused(true);
-          void action(async () => { await launchRequest({ action: "cancel", id: job.id }); onExit(); });
+          void action(async () => { await request({ action: "cancel", id: job.id }); onExit(); });
         }}>取消生成</button>}
       </div>
       </div>

@@ -14,3 +14,13 @@ test("completed journeys never resume on an additional choice; incomplete ending
   assert.equal(resolveGameScreen("hall", 15, 15), "hall");
   assert.equal(resolveGameScreen("invalid", 0, 15), "home");
 });
+
+test("a finished 15-choice path stays on the ending when another fork was not taken", () => {
+  const boundaries = [3, 6, 9, 12, 15];
+  assert.equal(resolveGameScreen("ending", 15, 16, boundaries, true), "ending");
+  assert.equal(resolveGameScreen("chapter", 15, 16, boundaries, true), "chapter");
+  assert.equal(resolveGameScreen("read", 15, 16, boundaries, true), "ending");
+  assert.equal(resolveGameScreen("ending", 15, 16, boundaries, false), "chapter");
+  assert.equal(resolveGameScreen("chapter", 9, 16, boundaries, false), "chapter");
+  assert.equal(resolveGameScreen("ending", 8, 16, boundaries, false), "read");
+});

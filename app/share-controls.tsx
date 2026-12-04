@@ -6,6 +6,7 @@ import { shareText, siteTitle } from "@/lib/site-meta";
 export default function ShareControls() {
   const [nativeShare, setNativeShare] = useState(false);
   const [message, setMessage] = useState("");
+  const [copied, setCopied] = useState(false);
   const [manualUrl, setManualUrl] = useState("");
   const home = () => {
     const publishedUrl = document.querySelector<HTMLMetaElement>('meta[property="og:url"]')?.content;
@@ -16,6 +17,7 @@ export default function ShareControls() {
     try {
       await navigator.clipboard.writeText(home());
       setManualUrl("");
+      setCopied(true);
       setMessage("已复制网站链接");
     } catch {
       setManualUrl(home());
@@ -36,7 +38,7 @@ export default function ShareControls() {
 
   return (
     <div className="hpl-share">
-      <button type="button" className="hpl-text-button" onClick={copyLink}>复制网站链接</button>
+      <button type="button" className="hpl-text-button" onClick={copyLink} aria-live="polite">{copied ? "已复制" : "复制网站链接"}</button>
       {nativeShare && (
         <button type="button" className="hpl-text-button" onClick={share}>分享网站</button>
       )}

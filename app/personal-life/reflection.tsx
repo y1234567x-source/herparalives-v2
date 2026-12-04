@@ -46,9 +46,10 @@ type Props = {
   onGenerate: (includeNote: boolean) => Promise<void>;
   onSave: (note: ReflectionNote) => Promise<void>;
   onReplay: () => void;
+  sample?: boolean;
 };
 
-export default function PersonalReflection({ bundle, facts, report, status, initialNote, onGenerate, onSave, onReplay }: Props) {
+export default function PersonalReflection({ bundle, facts, report, status, initialNote, onGenerate, onSave, onReplay, sample = false }: Props) {
   const [note, setNote] = useState(initialNote ?? emptyNote);
   const [consent, setConsent] = useState(false);
   const [includeNote, setIncludeNote] = useState(false);
@@ -120,7 +121,13 @@ export default function PersonalReflection({ bundle, facts, report, status, init
         {report && <p className="pl-trend"><strong>{report.trendInterpretation.dimensions.map((dim) => DIMENSION_INFO[dim].label).join(" × ")}</strong><br />{report.trendInterpretation.text}</p>}
       </section>
 
-      {!report && (
+      {!report && sample && (
+        <section className="pl-section pl-generation" aria-label="深度回望">
+          <h2>这条路上的深度回望</h2>
+          <p>示例旅程准备了三份写好的综合回望，分别对应每章都选第一个、第二个或第三个选项。你现在的选择不在这三条里，仍可以读上面的获得、代价和五维轨迹。</p>
+        </section>
+      )}
+      {!report && !sample && (
         <section className="pl-section pl-generation" aria-label="深度回望">
           <h2>继续回望这段人生</h2>
           {status === "generating" ? <p role="status">正在生成深度回望。你可以先读基础回望，稍后回来查看。</p> : <>

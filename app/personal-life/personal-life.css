@@ -51,12 +51,12 @@
 .pl-active-line { stroke: #ad8fbf; }
 .pl-point { position: absolute; border: 1px solid white; width: .67rem; height: .67rem; border-radius: 50%; transform: translate(-50%, -50%); cursor: pointer; }
 .pl-point::after { content: ""; position: absolute; inset: -.35rem; }
-.pl-axis { display: grid; gap: .15rem; text-align: center; font-size: .77em; }
-.pl-axis button { min-width: 0; padding-inline: .1rem; overflow-wrap: anywhere; }
+.pl-axis { display: grid; gap: .15rem; text-align: center; font-size: .95rem; color: var(--ink); }
+.pl-axis button { min-width: 0; padding-inline: .15rem; overflow-wrap: normal; word-break: keep-all; line-height: 1.45; }
 .pl-chart-detail { min-height: 5rem; padding: .65rem 0; border-top: 1px solid var(--pl-fine); font-size: .9em; }
 .pl-chart-detail p { margin: .2rem 0; }
 .pl-muted { color: var(--muted); }
-.pl-chart > .pl-muted { font-size: .78em; margin-bottom: 0; }
+.pl-chart > .pl-muted { font-size: .95rem; margin-bottom: 0; color: #4e4568; }
 .pl-trend { border-inline-start: 3px solid #b79bc9; padding-inline-start: 1em; }
 .pl-insight { margin: 1.55em 0 2em; }
 .pl-insight h3 { color: var(--pl-violet); }
@@ -152,7 +152,7 @@
 @media (max-width: 560px) {
   .pl-entry-hero { grid-template-columns: minmax(0, 1fr); }
   .pl-stepper { gap: .35rem; }
-  .pl-stepper li { gap: .25rem; font-size: .69rem; }
+  .pl-stepper li { gap: .25rem; font-size: .82rem; }
   .pl-moods { grid-template-columns: 1fr; }
 }
 
@@ -252,7 +252,7 @@
 .pl-entry-copy h1, .pl-entry-copy .prose { margin-inline: auto; }
 .pl-entry-copy h1 { max-width: none; font-size: clamp(2rem, 5vw, 3.75rem); }
 .pl-entry-copy .prose { max-width: 32em; }
-.pl-unlock-note { color: var(--muted); font-size: .92rem; }
+.pl-unlock-note { color: #4a4162; font-size: 1rem; line-height: 1.75; }
 .pl-create.reader { display: block; max-width: 43rem; }
 .pl-create .pl-stepper { grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 0 0 1rem; gap: .3rem; }
 .pl-create .pl-stepper li { justify-content: center; border-left: 0; border-bottom: 1px solid var(--journey-rule); padding: .3rem .15rem; }

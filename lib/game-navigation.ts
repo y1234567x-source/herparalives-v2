@@ -19,12 +19,15 @@ export function resolveGameScreen(
   choices: number,
   total: number,
   boundaries: number[] = DEFAULT_CHAPTER_BOUNDARIES,
+  finished?: boolean,
 ): GameScreen {
   if (!GAME_SCREENS.includes(value as GameScreen)) return "home";
   const screen = value as GameScreen;
   if (["read", "chapter", "ending"].includes(screen)) {
     if (choices === 0) return "situation";
-    if (choices >= total) return "ending";
+    // total 是岔路节点数，分叉故事的一条路径可能更短。走完与否以 traverse().finished 为准。
+    const done = finished ?? (choices > 0 && choices >= total);
+    if (done) return screen === "read" ? "ending" : screen;
     const atChapterEnd = boundaries.includes(choices);
     if (screen === "chapter" && !atChapterEnd) return "read";
     if (screen === "ending") return atChapterEnd ? "chapter" : "read";

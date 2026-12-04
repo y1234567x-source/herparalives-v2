@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { sampleStory } from "../content/stories/sample.ts";
 import {
   chapterChoiceCounts,
+  chapterNumberAt,
   chooseEnding,
   earnedFragments,
   journeyState,
@@ -32,6 +33,9 @@ test("chapter sizes are read from the story, not hard-coded to three", () => {
   assert.deepEqual(progressOf(5, counts), { chapterIndex: 1, forkIndex: 3 });
   assert.deepEqual(progressOf(6, counts), { chapterIndex: 2, forkIndex: 0 });
   assert.deepEqual(progressOf(9, counts), { chapterIndex: 2, forkIndex: 2 });
+  assert.equal(chapterNumberAt(0, [2, 6, 9]), 1);
+  assert.equal(chapterNumberAt(5, [2, 6, 9]), 2);
+  assert.equal(chapterNumberAt(8, [2, 6, 9]), 3);
 });
 
 test("all delayed consequences refer to a choice in an earlier chapter", () => {

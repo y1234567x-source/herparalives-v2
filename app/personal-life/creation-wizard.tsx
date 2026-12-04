@@ -42,9 +42,10 @@ function remember(notes: CreationNotes) {
   sessionStorage.setItem(NOTES_KEY, JSON.stringify(notes));
 }
 
-export default function CreationWizard({ id, draft, remaining, modelAvailable, demo = false, onExit, onJob }: {
+export default function CreationWizard({ id, draft, remaining, modelAvailable, demo = false, onExit, onJob, request = launchRequest }: {
   id: string; draft?: Creation; remaining: number; modelAvailable: boolean; demo?: boolean;
   onExit: () => void; onJob: (job: GenerationSummary) => void;
+  request?: typeof launchRequest;
 }) {
   const [step, setStep] = useState(draft ? 2 : 0);
   const [issue, setIssue] = useState<Issue>(draft ? {
@@ -109,7 +110,7 @@ export default function CreationWizard({ id, draft, remaining, modelAvailable, d
     return perform(async () => {
       let value = local;
       try {
-        const response = await launchRequest<{ value: CoachClarification }>({ action: "coach", consent, issue, answers: nextAnswers });
+        const response = await request<{ value: CoachClarification }>({ action: "coach", consent, issue, answers: nextAnswers });
         value = response.value;
       } catch { value = local; }
       applyCoach(nextAnswers, value);
@@ -133,7 +134,7 @@ export default function CreationWizard({ id, draft, remaining, modelAvailable, d
     }
     return perform(async () => {
       try {
-        const { value } = await launchRequest<{ value: Profile }>({
+        const { value } = await request<{ value: Profile }>({
           action: "profile", consent, category: issue.category, clarification: { ...input, question: "" }, portrait,
           intention: issue.intention, sourceSituation: source, lifeNotes: notes(input).lifeNotes, dialogue: answers,
         });
@@ -157,7 +158,7 @@ export default function CreationWizard({ id, draft, remaining, modelAvailable, d
     if (!demo && !consent) { setError("若愿意，勾上那一句：用这些话来写这段故事。"); return; }
     if (demo) remember(packet);
     await perform(async () => {
-      const { job } = await launchRequest<{ job: GenerationSummary }>({ action, id, consent: true, creation: data.data });
+      const { job } = await request<{ job: GenerationSummary }>({ action, id, consent: true, creation: data.data });
       if (action === "enqueue") onJob(job);
       else setSaved(true);
     });
@@ -167,7 +168,7 @@ export default function CreationWizard({ id, draft, remaining, modelAvailable, d
     if (local?.kind === "short") return local.message;
     if (!demo && modelAvailable && consent) {
       try {
-        const response = await launchRequest<{ value: { ok: boolean; missing: string } }>({
+        const response = await request<{ value: { ok: boolean; missing: string } }>({
           action: "assess", consent: true, situation: text,
         });
         if (!response.value.ok) return response.value.missing || local?.message || "还可以写清楚：发生了什么、谁参与、你在哪两件事之间犹豫。";
@@ -377,10 +378,11 @@ export default function CreationWizard({ id, draft, remaining, modelAvailable, d
         }}>开始写这个故事</button>
       </div>
     </CreationDialog>}
-    {unlockOpen && <CreationDialog title="开启一段属于你的故事" onClose={() => setUnlockOpen(false)}>
-      <p>付费开启，或用五种人生碎片各一枚兑换一次。</p>
-      {demo ? <p className="pl-muted">当前为预览，会按你写下的内容开始。</p> :
-        (!modelAvailable || remaining < 1) && <p className="pl-muted">{!modelAvailable ? "故事这会儿还不能写成。" : "当前没有可用的开启次数，付费和碎片兑换入口暂未接通。"}</p>}
+    {unlockOpen && <CreationDialog title={demo ? "开启这段示例旅程" : "开启一段属于你的故事"} onClose={() => setUnlockOpen(false)}>
+      {demo ? <p>示例旅程不消耗开启次数，也不会调用模型。开头会接上你写下的处境，后文是已经写好的《陈映真》。</p>
+        : <p>付费开启，或用五种人生碎片各一枚兑换一次。</p>}
+      {demo ? <p className="pl-muted">登录与生成开放后，才会按你的处境写成新故事并保存到账号。五种碎片兑换的入口尚未接通。</p> :
+        (!modelAvailable || remaining < 1) && <p className="pl-muted">{!modelAvailable ? "故事这会儿还不能写成。可以先走示例旅程。" : "当前没有可用的开启次数。付费和碎片兑换入口尚未接通。"}</p>}
       <div className="pl-actions"><button type="button" className="pl-link" onClick={() => setUnlockOpen(false)}>返回</button>
         {(demo || (modelAvailable && remaining > 0)) && <button type="button" className="primary" onClick={() => { setUnlockOpen(false); void send("enqueue"); }}>
           {demo ? "开始体验" : "使用一次开启次数"}
