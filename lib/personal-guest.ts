@@ -1,8 +1,8 @@
 import { z } from "zod";
-import { adaptPersonalPremise } from "./personal-coach.ts";
+import { officialSampleBundle } from "../content/stories/official-sample.ts";
 import { creationSchema, type Creation } from "./personal-creation.ts";
 import { buildReflectionFacts, personalStorySchema, REFLECTION_VERSION, reflectionNoteSchema, validateReflection, type PersonalStory, type ReflectionNote } from "./personal-reflection.ts";
-import { reflectionCases, testBundle } from "../scripts/fixtures/personal-reflection-cases.ts";
+import { reflectionCases } from "../scripts/fixtures/personal-reflection-cases.ts";
 
 export const GUEST_STORAGE_KEY = "herpara-guest-personal-v1";
 
@@ -276,16 +276,11 @@ function publicJob(job: GuestState["jobs"][number]) {
 }
 
 function publishSample(state: GuestState, job: GuestState["jobs"][number], creation: Creation): GuestState {
-  const bundle = adaptPersonalPremise(structuredClone(testBundle), {
-    sourceSituation: creation.sourceSituation || creation.profile.situation,
-    intention: creation.intention,
-    originalQuestion: creation.originalQuestion,
-    explorationTheme: creation.explorationTheme,
-    lifeNotes: creation.lifeNotes,
-    dialogue: creation.dialogue,
-  });
+  const bundle = structuredClone(officialSampleBundle);
   bundle.portrait = creation.profile.portrait;
   if (creation.intention.trim()) bundle.intention = creation.intention.trim();
+  if (creation.originalQuestion.trim()) bundle.originalQuestion = creation.originalQuestion.trim();
+  if (creation.explorationTheme.trim()) bundle.explorationTheme = creation.explorationTheme.trim();
   const storyId = crypto.randomUUID();
   const stories = [{ id: storyId, bundle }, ...state.stories].slice(0, 8);
   const kept = new Set(stories.map((story) => story.id));

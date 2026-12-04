@@ -124,7 +124,7 @@ export default function PersonalReflection({ bundle, facts, report, status, init
       {!report && sample && (
         <section className="pl-section pl-generation" aria-label="深度回望">
           <h2>这条路上的深度回望</h2>
-          <p>示例旅程准备了三份写好的综合回望，分别对应每章都选第一个、第二个或第三个选项。你现在的选择不在这三条里，仍可以读上面的获得、代价和五维轨迹。</p>
+          <p>这是官方示例，没有按你的原话另写一份深度回望。上面的获得、代价和五维，都来自周晚实际走过的选择。你写下的问题留在这一页的开头，用来回到你自己的处境。</p>
         </section>
       )}
       {!report && !sample && (

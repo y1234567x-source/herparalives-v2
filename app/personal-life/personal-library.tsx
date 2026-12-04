@@ -282,12 +282,12 @@ export default function PersonalLibrary({ demo = false, forceGuest = false }: { 
         onUseSample={() => { if (signedIn) router.push("/personal-life/demo"); else setPreferGuest(true); }}
         notice={local
           ? (forceGuest
-            ? "这是示例旅程，留在这台设备，不写入账号，也不调用模型。开头会接上你写下的处境，后文是已经写好的《陈映真》。沿每章同一个选项走完，可以看到写好的综合回望。"
+            ? "这是示例旅程，留在这台设备，不写入账号，也不调用模型。故事是周晚的四周，你写下的话只留在开场和回望里。"
             : auth?.configured
-              ? "这是留在本机的示例旅程，不调用模型，也不会写入账号。开头接上你写下的处境，后文是《陈映真》。登录后可以创建并保存自己的故事。"
-              : "短信登录暂未开放。你可以先在这台设备上走完示例旅程：开头接上你写下的处境，后文是已经写好的《陈映真》。登录与生成开放后，才会按你的处境写成新故事并保存。五种碎片各一枚可以兑换一次，入口尚未接通。")
+              ? "这是留在本机的示例旅程，不调用模型，也不会写入账号。你将走完周晚的故事，而不是一段按你的职业新写的人生。登录后可以创建并保存自己的故事。"
+              : "短信登录暂未开放。你可以先在这台设备上走完周晚的示例：四章选择都有后果。登录与生成开放后，才会按你的处境写成新故事并保存。五种碎片各一枚可以兑换一次，入口尚未接通。")
           : choosing
-            ? "短信登录已开放。登录后，故事会按你的处境生成，并保存到账号。也可以先走示例：开头接上你写下的处境，后文是《陈映真》。付费和碎片兑换入口尚未接通。"
+            ? "短信登录已开放。登录后，故事会按你的处境生成，并保存到账号。也可以先走周晚的示例，四章都在这台设备上。付费和碎片兑换入口尚未接通。"
             : undefined}
         archive={listing && <ResumeCard listing={listing} pending={pending}
           onOpen={(id, reflection) => perform(() => open(id, reflection))} onShelf={openShelf} />}
@@ -307,7 +307,7 @@ export default function PersonalLibrary({ demo = false, forceGuest = false }: { 
         <>
           {screen === "situation" && <StoryOpening story={story} attribution={false} disabled={pending}
             footnote={<p className="pl-quiet-note">{local
-              ? "开头那一句是你写下的处境。手里的资源、现实的限制和后文都是官方示例《陈映真》里已有的设定，不是按你的职业新生成的。"
+              ? `你写下的方向先放在这里，不进入章节：${loaded.bundle.explorationTheme} 下面的人、资源和限制都是周晚的。`
               : "这是一段虚构的人生，供你体会，不作建议。"}</p>}
             onStart={() => perform(async () => { await saveReading({ action: "enter", consent: false }); })}>
             <div className="personal-intent">
@@ -339,7 +339,7 @@ export default function PersonalLibrary({ demo = false, forceGuest = false }: { 
               tools={!feedbackFork && readerPosition.fork.scenes.length > 1 && (
                 <button type="button" className="reader-mode" onClick={changeReadingMode}>{paginated ? "连续阅读" : "逐页阅读"}</button>
               )}>
-              {local && <p className="pl-sample-banner">后文是官方示例《陈映真》，不是按你写下的处境新生成的。</p>}
+              {local && <p className="pl-sample-banner">这是周晚的章节。你写下的处境不改她的选择和后果。</p>}
               {feedbackFork && lastStep ? <>
                 <ReadingPassage fork={feedbackFork.fork} flags={flags} font={font} continuation={lastStep.option.outcome} />
                 <ChoiceFeedback option={lastStep.option} disabled={pending}

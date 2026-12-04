@@ -319,7 +319,7 @@ export default function CreationWizard({ id, draft, remaining, modelAvailable, d
       </>}
       {step === 2 && <>
         <p className="pl-create-lead">{demo
-          ? "你要走进的是官方示例人物陈映真。立绘只在这一页展示，不会改写后文。"
+          ? "你要走进的是官方示例人物周晚，书店选书人。立绘只在这一页展示，不会改写她的职业和后文。"
           : "角色设定已经写好。选一张立绘，再看看有没有想改的地方。"}</p>
         {hint && <p className="pl-quiet-note" role="status">{hint}</p>}
         <div className="pl-character">
@@ -343,7 +343,7 @@ export default function CreationWizard({ id, draft, remaining, modelAvailable, d
             onClick={() => setEditingBackground(!editingBackground)}>{editingBackground ? "完成修改" : "微调背景"}</button>
         </div>
         <p className="pl-quiet-note">{demo
-          ? "姓名固定为陈映真。你写明的职业会留在这里；故事正文仍是她在医院里的日子，不会改成你的职业。"
+          ? "姓名和职业固定为周晚、书店选书人。你写下的职业不会写进她的章节。"
           : "已沿用你写明的事实，其余是为角色补上的虚构设定。请把真实姓名和地点改成虚构信息。"}</p>
         <div id="pl-profile-background">
           {editingBackground ? <div className="pl-fields">{Object.entries(backgroundFields).map(([key, label]) =>
@@ -378,7 +378,7 @@ export default function CreationWizard({ id, draft, remaining, modelAvailable, d
     {error && <p className="pl-error" role="alert">{error}</p>}
     {summaryOpen && <CreationDialog title="这段故事，先写成这样" onClose={() => setSummaryOpen(false)}>
       <p className="pl-quiet-note pl-direction-note">{demo
-        ? "方向已去掉地名。示例后文仍是《陈映真》，不会按这句话新写。"
+        ? "方向已去掉地名。后文仍是周晚的四周，不会按这句话改写。"
         : "你可以修改这段故事的方向。请去掉真实姓名、地点和其他可识别信息。"}</p>
       <label>方向<textarea rows={4} maxLength={240} value={clarification.explorationTheme}
         onChange={(event) => setClarification({
@@ -405,7 +405,7 @@ export default function CreationWizard({ id, draft, remaining, modelAvailable, d
       </div>
     </CreationDialog>}
     {unlockOpen && <CreationDialog title={demo ? "开启这段示例旅程" : "开启一段属于你的故事"} onClose={() => setUnlockOpen(false)}>
-      {demo ? <p>示例旅程不消耗开启次数，也不会调用模型。开头会接上你写下的处境，后文是已经写好的《陈映真》。</p>
+      {demo ? <p>示例旅程不消耗开启次数，也不会调用模型。你将走完周晚的四周。你写下的话只留在开场和回望里。</p>
         : <p>付费开启，或用五种人生碎片各一枚兑换一次。</p>}
       {demo ? <p className="pl-muted">登录与生成开放后，才会按你的处境写成新故事并保存到账号。五种碎片兑换的入口尚未接通。</p> :
         (!modelAvailable || remaining < 1) && <p className="pl-muted">{!modelAvailable ? "故事这会儿还不能写成。可以先走示例旅程。" : "当前没有可用的开启次数。付费和碎片兑换入口尚未接通。"}</p>}

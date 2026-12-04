@@ -224,25 +224,19 @@ export function groundProfile(profile: Profile, source: string, context: Profile
   };
 }
 
-const occupations = /律师|医生|教师|老师|护士|设计师|工程师|会计|记者|编辑|顾问|程序员|产品经理|学生|公务员|研究员/;
-
-/** 未登录示例的确认页：人物固定为陈映真，职业若她写明了就照写，不显示「暂不设限」。 */
-export function sampleProfile(source: string, context: ProfileContext, portrait: Profile["portrait"]): Profile {
-  const text = source.trim() || "她正站在自己的生活里。";
-  const occupation = text.match(occupations)?.[0]
-    ?? text.match(/我在([^，。；]{1,16})工作/u)?.[1]
-    ?? "见示例正文";
+/** 未登录示例的确认页：人物从头到尾是周晚，不把访客的职业写进她的设定。 */
+export function sampleProfile(_source: string, _context: ProfileContext, portrait: Profile["portrait"]): Profile {
   return {
-    name: "陈映真",
+    name: "周晚",
     portrait,
-    age: text.match(/\d{2}\s*岁/u)?.[0] ?? "成年",
-    occupation,
+    age: "三十二岁",
+    occupation: "书店选书人",
     stage: "官方示例",
-    situation: clip(`官方示例人物是陈映真。你的处境只接在开头：${text}`, 240),
-    relations: "后文里的人属于《陈映真》，不是按你写下的家人重写的。",
-    resources: "临床训练、导师和病人是示例正文里的条件。",
-    constraints: "门诊、家庭和身体的限制来自示例，不会改成你的职业。",
-    fixedFacts: "人物姓名保持陈映真。",
+    situation: "官方示例人物周晚，在社区书店做选书人。你写下的处境只留在开场说明和最后的回望里，不改她的职业、家人和后文。",
+    relations: "妹妹周宁、外甥小满、店主老沈、编辑阿禾。",
+    resources: "她在书店的六年，以及出版社给出的两周考虑。",
+    constraints: "周四晚上已经许给小满。口述稿和儿童角都要在同一周里答复。",
+    fixedFacts: "人物是周晚。访客的原话不写进章节。",
   };
 }
 

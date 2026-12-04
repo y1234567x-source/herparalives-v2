@@ -658,3 +658,19 @@ body {
 .situation-grid p {
   color: #3f3658 !important;
 }
+
+@media (max-width: 480px) {
+  .menu-personal { width: min(100%, 22rem) !important; border-radius: 1.25rem; }
+  .menu-personal small, .menu-personal strong { letter-spacing: 0 !important; }
+  .menu-personal small { font-size: 15px !important; line-height: 1.6 !important; }
+  .my-space { padding: 24px 16px 48px; }
+  .my-identity, .my-stats { flex-wrap: wrap; }
+  .my-identity h1, .my-stats strong { letter-spacing: 0; }
+  .my-status, .my-stats span, .collection-intro, .collection-footnote,
+  .gem-collection article > p, .gem-collection article > span, .my-tabs button {
+    font-size: 15px !important; letter-spacing: 0 !important;
+  }
+  .gem-collection { grid-template-columns: 1fr 1fr !important; }
+  .personal-entry { width: 100%; box-sizing: border-box; }
+  .text-action { margin-left: 0; white-space: normal; }
+}

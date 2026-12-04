@@ -79,11 +79,12 @@ test("a fixture about work adopts a heartbroken premise", () => {
   assert.doesNotMatch(adapted.explorationTheme, /深圳|武汉/);
 });
 
-test("the sample confirmation uses 陈映真 and a stated occupation", () => {
+test("the sample confirmation stays 周晚 even if she wrote another job", () => {
   const profile = sampleProfile("我今年34岁，在深圳做律师，武汉的父母需要长期照护，我和合伙人之间还在犹豫。", {}, "moon");
-  assert.equal(profile.name, "陈映真");
-  assert.equal(profile.occupation, "律师");
-  assert.match(profile.situation, /官方示例人物是陈映真/);
+  assert.equal(profile.name, "周晚");
+  assert.equal(profile.occupation, "书店选书人");
+  assert.doesNotMatch(profile.situation + profile.occupation, /律师|陈映真/);
+  assert.match(profile.situation, /官方示例人物周晚/);
   assert.equal(
     redactPlaces("在深圳做律师已经六年，两人都在武汉。留在深圳冲这一年，武汉的父母需要长期照护"),
     "做律师已经六年，父母需要长期照护。",

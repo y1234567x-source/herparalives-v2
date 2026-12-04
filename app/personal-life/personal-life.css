@@ -615,3 +615,68 @@
   .pl-reflection-nav a { padding-inline: .35rem; }
   .pl-shell .pl-entry-copy h1 { line-height: 1.4; }
 }
+
+.personal-story-flow .reader .prose,
+.personal-story-flow .reader .prose p,
+.pl-sample-banner,
+.pl-card-open p,
+.pl-card-open blockquote {
+  overflow-wrap: normal;
+  word-break: keep-all;
+  line-break: strict;
+}
+
+/* 窄屏只调整「我的平行人生」这一条旅程，不改故事馆其他页面。 */
+@media (max-width: 480px) {
+  .personal-museum,
+  .personal-story-flow { overflow-x: clip; }
+  .personal-museum .game-hud,
+  .personal-story-flow .game-hud {
+    flex-wrap: wrap; align-items: center; padding: 12px 16px 10px; gap: 8px 12px;
+  }
+  .personal-museum .game-location,
+  .personal-story-flow .game-location {
+    position: static; transform: none; max-width: 100%; order: 3; flex: 1 0 100%;
+    font-size: 15px; letter-spacing: 0.04em; white-space: normal; text-align: left;
+  }
+  .personal-museum .game-back,
+  .personal-story-flow .game-back,
+  .personal-museum .game-endnote,
+  .personal-story-flow .game-endnote,
+  .personal-museum .motion-toggle,
+  .personal-story-flow .motion-toggle,
+  .personal-museum .my-entry,
+  .personal-story-flow .my-entry { font-size: 15px; letter-spacing: 0.02em; }
+  .pl-shell, .personal-story-flow .reader, .personal-story-flow .prose { font-size: 17px; }
+  .personal-story-flow .reader h1,
+  .pl-shell .pl-entry-copy h1,
+  .pl-create-main h1,
+  .pl-reflection .pl-section h2 {
+    font-size: 1.65rem; letter-spacing: 0; line-height: 1.4;
+  }
+  .pl-quiet-note, .pl-muted, .pl-hint, .pl-sample-banner,
+  .pl-ritual-footer .pl-wait-note, .pl-ritual-footer .pl-generation-status p,
+  .personal-story-flow .reader-meta, .personal-story-flow .choice-history,
+  .personal-story-flow .choice-history small, .pl-create .pl-stepper li {
+    font-size: 15px; letter-spacing: 0;
+  }
+  .pl-shell :is(input:not([type=checkbox]):not([type=radio]):not([type=range]), textarea) { font-size: 16px; }
+  .pl-create .pl-stepper { grid-template-columns: 1fr 1fr; }
+  .pl-create .pl-stepper li { min-height: 44px; }
+  .pl-portrait-picker { grid-template-columns: repeat(3, minmax(44px, 1fr)); max-width: 16rem; }
+  .pl-fields, .pl-character,
+  .pl-reflection .pl-reflection-intro,
+  .pl-reflection .pl-fork, .pl-reflection .pl-triptych,
+  .pl-ritual-stage .pl-card-hand, .pl-card-hand {
+    grid-template-columns: 1fr !important; max-width: 22rem;
+  }
+  .pl-reflection .pl-reflection-intro .pl-portrait { max-width: 8rem; justify-self: center; }
+  .pl-agreement { flex-direction: column; align-items: flex-start; gap: .85rem; }
+  .pl-agreement label, .pl-agreement label span { width: auto; white-space: nowrap; }
+  .pl-shell .primary, .pl-shell .secondary, .personal-story-flow .options button {
+    width: 100%; max-width: 100%; justify-content: center; box-sizing: border-box;
+  }
+  .pl-card-open .secondary { width: auto; }
+  .personal-story-flow .reader, .pl-shell, .pl-dialog { max-width: 100%; }
+  .pl-dialog { width: min(100% - 1.5rem, 31rem); }
+}
