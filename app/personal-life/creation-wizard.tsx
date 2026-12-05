@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type RefObject } from "react";
 import {
   creationSchema, emptyProfile, PORTRAITS, PREFERENCES, PRESETS, situationFeedback,
   type CoachClarification, type Creation, type Issue, type Profile,
@@ -13,6 +13,8 @@ import { launchRequest } from "./launch-request";
 import CreationDialog from "./creation-dialog";
 import { portraits } from "./reflection";
 import SpeechInput from "./speech-input";
+import FragmentRedemption from "./fragment-redemption";
+import SandboxCheckout from "./sandbox-checkout";
 
 const NOTES_KEY = "herpara-demo-notes";
 const illustrations = ["短发戴眼镜的她", "卷发捧着幼苗的她", "扎辫子拿信的她", "夹起长发拿画本的她", "高马尾拿时刻表的她"];
@@ -42,8 +44,9 @@ function remember(notes: CreationNotes) {
   sessionStorage.setItem(NOTES_KEY, JSON.stringify(notes));
 }
 
-export default function CreationWizard({ id, draft, remaining, modelAvailable, demo = false, onExit, onJob }: {
+export default function CreationWizard({ id, draft, remaining, modelAvailable, sandboxPriceFen, fragmentPilot, pendingRedemption, acceptRemaining, refreshCredits, demo = false, onExit, onJob }: {
   id: string; draft?: Creation; remaining: number; modelAvailable: boolean; demo?: boolean;
+  sandboxPriceFen?: number; fragmentPilot?: boolean; pendingRedemption: RefObject<string | undefined>; acceptRemaining: (value: number) => void; refreshCredits: () => Promise<void>;
   onExit: () => void; onJob: (job: GenerationSummary) => void;
 }) {
   const [step, setStep] = useState(draft ? 2 : 0);
@@ -378,9 +381,13 @@ export default function CreationWizard({ id, draft, remaining, modelAvailable, d
       </div>
     </CreationDialog>}
     {unlockOpen && <CreationDialog title="开启一段属于你的故事" onClose={() => setUnlockOpen(false)}>
-      <p>付费开启，或用五种人生碎片各一枚兑换一次。</p>
+      <p>{fragmentPilot ? "用五种人生碎片各一枚兑换一次开启次数。" : "用一次开启次数开始你的故事。"}</p>
       {demo ? <p className="pl-muted">当前为预览，会按你写下的内容开始。</p> :
-        (!modelAvailable || remaining < 1) && <p className="pl-muted">{!modelAvailable ? "故事这会儿还不能写成。" : "当前没有可用的开启次数，付费和碎片兑换入口暂未接通。"}</p>}
+        (!modelAvailable || remaining < 1) && <p className="pl-muted">{!modelAvailable ? "故事这会儿还不能写成。" : sandboxPriceFen ? "当前没有可用的开启次数，可以试用支付宝沙箱。" : "当前没有可用的开启次数。"}</p>}
+      {!demo && (fragmentPilot || sandboxPriceFen) && <FragmentRedemption fragmentEnabled={Boolean(fragmentPilot)}
+        pending={pendingRedemption} remaining={remaining} acceptRemaining={acceptRemaining} refreshCredits={refreshCredits}>
+        {sandboxPriceFen ? <SandboxCheckout draftId={id} priceFen={sandboxPriceFen} refreshCredits={refreshCredits} /> : null}
+      </FragmentRedemption>}
       <div className="pl-actions"><button type="button" className="pl-link" onClick={() => setUnlockOpen(false)}>返回</button>
         {(demo || (modelAvailable && remaining > 0)) && <button type="button" className="primary" onClick={() => { setUnlockOpen(false); void send("enqueue"); }}>
           {demo ? "开始体验" : "使用一次开启次数"}
