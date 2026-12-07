@@ -27,7 +27,13 @@ function readWizardDraft() {
     return data;
   } catch { return null; }
 }
-const illustrations = ["短发戴眼镜的她", "卷发捧着幼苗的她", "扎辫子拿信的她", "夹起长发拿画本的她", "高马尾拿时刻表的她"];
+const illustrations = {
+  tarot: "盘发穿深蓝衬衫的她",
+  silhouette: "短发背帆布包的她",
+  vortex: "短发穿锈红毛衣的她",
+  moon: "齐肩短发穿大衣的她",
+  dawn: "花白短发拿书的她",
+} as const;
 const titles = ["你正在犹豫什么？", "顺着你的话，找到岔路", "认识故事里的人", "选一种故事气质"];
 const steps = ["写下处境", "找到方向", "认识角色", "故事气质"];
 const moodNotes: Record<keyof typeof PRESETS, string> = {
@@ -330,7 +336,7 @@ export default function CreationWizard({ id, draft, remaining, modelAvailable, d
           <div className={"pl-portrait" + (selectedPortrait ? " has-preview" : "")}>{selectedPortrait ? <img className="pl-portrait-preview" src={portraits[selectedPortrait]} alt="虚构人物牌面预览" /> : <span aria-hidden="true">✧</span>}</div>
           <div><h2>选一张角色立绘</h2>
             <div className="pl-portrait-picker" aria-label="选择角色形象">
-              {PORTRAITS.map((portrait, index) => <button type="button" key={portrait} aria-label={illustrations[index]}
+              {PORTRAITS.map((portrait) => <button type="button" key={portrait} aria-label={illustrations[portrait]}
                 aria-pressed={selectedPortrait === portrait} onClick={() => { setSelectedPortrait(portrait); setProfile({ ...profile, portrait }); }}>
                 <img src={portraits[portrait]} alt="" />
               </button>)}

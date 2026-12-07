@@ -233,20 +233,20 @@
 .pl-character { grid-template-columns: minmax(6rem, 10rem) minmax(0, 1fr); padding: 1rem 0; gap: clamp(.75rem, 3vw, 2rem); }
 .pl-portrait {
   border: 1px solid var(--journey-rule); aspect-ratio: 3 / 4; border-radius: 50% 50% .6rem .6rem;
-  background: radial-gradient(ellipse, #e6dff0 0 46%, #cbbfdb 47% 48%, #f4eff9 49%);
+  background: #f3e9f8; overflow: hidden;
 }
-.pl-portrait img { width: 80%; height: 83%; object-fit: contain; aspect-ratio: auto; }
+.pl-portrait img { width: 100%; height: 100%; object-fit: cover; object-position: center 18%; aspect-ratio: auto; }
 .pl-character > .pl-portrait { position: relative; }
 .pl-character > .pl-portrait .pl-portrait-preview {
-  position: absolute; inset: 8% 10% auto; width: 80%; height: 84%; object-fit: contain; z-index: 1;
+  position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 18%; z-index: 1;
 }
 .pl-portrait-picker { display: grid; max-width: 24rem; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .38rem; }
 .pl-portrait-picker button {
-  width: 100%; aspect-ratio: 3 / 4; border: 1px solid var(--journey-rule); border-radius: 50% 50% .4rem .4rem;
-  display: grid; place-items: center; background: #f4eff8; padding: .18rem;
+  position: relative; width: 100%; aspect-ratio: 3 / 4; border: 1px solid var(--journey-rule); border-radius: 50% 50% .4rem .4rem;
+  display: grid; place-items: center; background: #f4eff8; padding: 0; overflow: hidden;
 }
 .pl-portrait-picker button[aria-pressed="true"] { outline: 2px solid var(--journey-accent); outline-offset: 1px; background: #ded1ec; }
-.pl-portrait-picker button img { width: 100%; height: 100%; object-fit: contain; }
+.pl-portrait-picker button img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 18%; }
 .pl-moods button { min-height: 5.15rem; padding: .8rem 1rem; border-color: var(--journey-rule); overflow-wrap: normal; word-break: keep-all; }
 .pl-moods button small { display: block; margin-top: .35rem; line-height: 1.55; word-break: keep-all; }
 
@@ -336,8 +336,8 @@
 .pl-dialog .pl-summary-actions .secondary { white-space: nowrap; }
 .pl-dialog .pl-direction-note { margin: 0 0 .85rem; text-align: left; }
 .pl-portrait-picker { max-width: none; }
-.pl-portrait-picker button { position: relative; height: auto; min-height: 44px; min-width: 0; overflow: hidden; }
-.pl-portrait-picker button img { position: absolute; inset: 7% 12%; width: 76%; height: 86%; object-fit: contain; }
+.pl-portrait-picker button { position: relative; height: auto; min-height: 44px; min-width: 0; overflow: hidden; padding: 0; }
+.pl-portrait-picker button img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 18%; }
 @media (prefers-reduced-motion: no-preference) {
   .pl-motion .pl-card-back:not(:disabled):hover { transform: translateY(-.3rem); }
   .pl-motion .pl-card-back.pl-flipping { animation: pl-turn-card .29s ease-in both; }
@@ -588,7 +588,7 @@
   align-self: stretch;
   background: radial-gradient(ellipse at 50% 55%, #e9dcf4, #f9f3ff 60%, transparent 72%);
 }
-.pl-reflection .pl-reflection-intro .pl-portrait img { object-fit: contain; }
+.pl-reflection .pl-reflection-intro .pl-portrait img { object-fit: cover; object-position: center 18%; }
 .pl-reflection-byline { color: var(--muted); font-size: .86rem; }
 .pl-reflection-nav {
   justify-content: flex-start;

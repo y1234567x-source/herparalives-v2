@@ -6,11 +6,11 @@ import { DIMENSION_INFO } from "@/lib/dimensions";
 import type { PersonalStory, Reflection, ReflectionFacts, ReflectionNote } from "@/lib/personal-reflection";
 
 export const portraits = {
-  tarot: "/images/personal/museum-tarot.webp",
-  silhouette: "/images/personal/museum-silhouette.webp",
-  vortex: "/images/personal/museum-vortex.webp",
-  moon: "/images/personal/museum-moon.webp",
-  dawn: "/images/personal/museum-dawn.webp",
+  tarot: "/images/personal/tarot.webp",
+  silhouette: "/images/personal/silhouette.webp",
+  vortex: "/images/personal/vortex.webp",
+  moon: "/images/personal/moon.webp",
+  dawn: "/images/personal/dawn.webp",
 };
 const uncertaintyLabels = {
   constraints: "真实约束",
