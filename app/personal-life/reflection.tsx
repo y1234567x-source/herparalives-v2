@@ -34,7 +34,7 @@ function Citations({ ids, facts }: { ids: string[]; facts: ReflectionFacts }) {
 }
 
 export function PersonalPortrait({ bundle }: { bundle: PersonalStory }) {
-  return <div className="pl-portrait"><img src={portraits[bundle.portrait]} alt={bundle.story.card.name + "的虚构人物牌面"} /></div>;
+  return <div className="pl-portrait"><img src={portraits[bundle.portrait]} alt={bundle.story.card.name + "的虚构人物牌面"} width={624} height={936} decoding="async" /></div>;
 }
 
 type Props = {

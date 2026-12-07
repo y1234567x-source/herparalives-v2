@@ -333,12 +333,12 @@ export default function CreationWizard({ id, draft, remaining, modelAvailable, d
           : "角色设定已经写好。选一张立绘，再看看有没有想改的地方。"}</p>
         {hint && <p className="pl-quiet-note" role="status">{hint}</p>}
         <div className="pl-character">
-          <div className={"pl-portrait" + (selectedPortrait ? " has-preview" : "")}>{selectedPortrait ? <img className="pl-portrait-preview" src={portraits[selectedPortrait]} alt="虚构人物牌面预览" /> : <span aria-hidden="true">✧</span>}</div>
+          <div className={"pl-portrait" + (selectedPortrait ? " has-preview" : "")}>{selectedPortrait ? <img className="pl-portrait-preview" src={portraits[selectedPortrait]} alt="虚构人物牌面预览" width={624} height={936} decoding="async" /> : <span aria-hidden="true">✧</span>}</div>
           <div><h2>选一张角色立绘</h2>
             <div className="pl-portrait-picker" aria-label="选择角色形象">
               {PORTRAITS.map((portrait) => <button type="button" key={portrait} aria-label={illustrations[portrait]}
                 aria-pressed={selectedPortrait === portrait} onClick={() => { setSelectedPortrait(portrait); setProfile({ ...profile, portrait }); }}>
-                <img src={portraits[portrait]} alt="" />
+                <img src={portraits[portrait]} alt="" width={624} height={936} decoding="async" />
               </button>)}
             </div>
           </div>
