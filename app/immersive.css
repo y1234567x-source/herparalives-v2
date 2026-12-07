@@ -339,10 +339,13 @@ button:disabled {
   gap: 16px;
   backdrop-filter: blur(12px);
 }
-.menu-start i {
+.menu-start > i,
+.menu-personal > i,
+.personal-entry > i {
   font-style: normal;
   font-size: 22px;
-  color: #cdbd8d;
+  font-weight: 400;
+  line-height: 1;
 }
 .menu-start:hover {
   background: #d1c29226;
@@ -361,9 +364,9 @@ button:disabled {
   color: #d7d3c4;
   background: rgba(18, 32, 30, 0.35);
 }
-.menu-personal > span:first-child {
+.menu-personal > i {
   color: #bcab8d;
-  font-size: 25px;
+  font-size: 22px;
 }
 .menu-personal strong {
   font: 12px var(--serif);
@@ -376,6 +379,7 @@ button:disabled {
   margin-top: 7px;
 }
 .menu-personal > span:last-child {
+  margin-left: 0;
   color: #bdb99f;
   font-size: 13px;
 }

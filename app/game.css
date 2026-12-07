@@ -97,13 +97,8 @@
   background: rgba(255, 252, 255, 0.9);
   color: #3c3550;
 }
-.menu-personal > span:first-child {
-  color: #9d8ead;
-  font-size: 24px;
-}
 .menu-personal > span:last-child {
-  margin-left: auto;
-  color: #948b9c;
+  margin-left: 0;
 }
 .menu-personal strong {
   display: block;

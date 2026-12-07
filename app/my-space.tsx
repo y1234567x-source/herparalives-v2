@@ -110,7 +110,11 @@ export default function MySpace({
           <span>抵达过的结局</span>
         </p>
       </div>
-      <Link className="personal-entry" href="/personal-life">我的人生与私人回望</Link>
+      <Link className="personal-entry entry-capsule" href="/personal-life">
+        <i aria-hidden="true">✧</i>
+        <span>我的人生与私人回望</span>
+        <span aria-hidden="true">→</span>
+      </Link>
       <p className="personal-entry-note">{userLabel ? "登录后的故事保存在账号里。" : "可以先走一段留在本机的示例旅程。"}</p>
       <div className="my-tabs" role="tablist" aria-label="我的收藏">
         <button

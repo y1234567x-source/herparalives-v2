@@ -696,6 +696,64 @@ body {
     font-size: 15px !important; letter-spacing: 0 !important;
   }
   .gem-collection { grid-template-columns: 1fr 1fr !important; }
-  .personal-entry { width: fit-content; max-width: 100%; box-sizing: border-box; }
+  .personal-entry { width: min(100% - 32px, 342px); max-width: none; box-sizing: border-box; }
+}
+
+/* 入口胶囊共用同一套内部排版：图标 / 居中标题 / 箭头 */
+.entry-capsule {
+  display: grid !important;
+  grid-template-columns: 1.75rem minmax(0, 1fr) 1.75rem;
+  align-items: center;
+  justify-items: center;
+  column-gap: 0.35rem;
+}
+.entry-capsule > i {
+  font-family: var(--serif) !important;
+  font-style: normal !important;
+  font-weight: 400 !important;
+  font-size: 1.35rem !important;
+  line-height: 1 !important;
+  letter-spacing: 0 !important;
+}
+.menu-start.entry-capsule > i,
+.menu-start.entry-capsule > span:last-child {
+  color: #fff !important;
+}
+.menu-personal.entry-capsule > i,
+.menu-personal.entry-capsule > span:last-child,
+.personal-entry.entry-capsule > i,
+.personal-entry.entry-capsule > span:last-child {
+  color: var(--accent) !important;
+}
+.entry-capsule > span:first-of-type {
+  text-align: center;
+  font-family: var(--serif) !important;
+  font-size: 16px !important;
+  font-weight: 400 !important;
+  letter-spacing: 0.04em !important;
+  line-height: 1.2 !important;
+  white-space: nowrap;
+}
+.menu-start.entry-capsule > span:first-of-type { color: #fff !important; }
+.menu-personal.entry-capsule > span:first-of-type,
+.personal-entry.entry-capsule > span:first-of-type { color: #2a2340 !important; }
+.entry-capsule > span:last-child {
+  margin: 0 !important;
+  font-family: var(--serif) !important;
+  font-size: 16px !important;
+  font-weight: 400 !important;
+  letter-spacing: 0 !important;
+  line-height: 1 !important;
+}
+.personal-entry.entry-capsule {
+  width: min(100% - 32px, 342px);
+  height: 72px;
+  min-height: 72px;
+  margin-inline: auto;
+  padding: 0 24px !important;
+  border-radius: 40px;
+}
+.text-action { margin-left: 0; }
+@media (max-width: 480px) {
   .text-action { margin-left: 0; white-space: normal; }
 }

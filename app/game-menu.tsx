@@ -43,7 +43,7 @@ export default function GameMenu({ onEnter, onPersonal, onContinue, share }: Pro
         </p>
         <div className="menu-actions">
           <button
-            className="primary menu-start"
+            className="primary menu-start entry-capsule"
             onClick={enter}
             disabled={entering}
           >
@@ -51,7 +51,7 @@ export default function GameMenu({ onEnter, onPersonal, onContinue, share }: Pro
             <span>{entering ? "正在走近她…" : "体验她的平行人生"}</span>
             <span aria-hidden="true">→</span>
           </button>
-          <button className="menu-personal" onClick={onPersonal}>
+          <button className="menu-personal entry-capsule" onClick={onPersonal}>
             <i aria-hidden="true">✧</i>
             <span>也想走进自己的平行人生？</span>
             <span aria-hidden="true">→</span>
