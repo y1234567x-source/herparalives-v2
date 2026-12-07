@@ -1,3 +1,4 @@
+import { fragmentPilotEnabled } from "@/lib/fragment-pilot";
 import { z } from "zod";
 import { coachSchema, confirmedCreation, creationActionSchema, needsSafetySupport, profileSchema, redactFields, situationFeedback } from "@/lib/personal-creation";
 import { normalizeCoachClarification } from "@/lib/personal-coach";
@@ -8,6 +9,7 @@ import { llmConfigured, storyModel } from "@/server/llm";
 import { ASSESS_PROMPT, AUDIT_PROMPT, BLUEPRINT_PROMPT, CHAPTER_PROMPT, CLARIFY_PROMPT, PROFILE_PROMPT } from "@/server/personal-generation-prompts";
 import { claimedJob, generationOverview, privateModel, publicJob, readGeneration, updateGeneration } from "@/server/personal-generation-store";
 import { reflectionStoreConfigured } from "@/server/personal-reflection-store";
+import { sandboxConfig } from "@/server/alipay-sandbox";
 import { sameBrowserOrigin } from "@/server/request-origin";
 
 export const maxDuration = 60;
@@ -90,7 +92,13 @@ export async function GET(request: Request) {
     if (!session) return fail("请先登录账号。", 401);
     if (!reflectionStoreConfigured()) return unavailable();
     const id = new URL(request.url).searchParams.get("id");
-    if (!id) return response({ ...await generationOverview(session.userId), modelAvailable: llmConfigured() });
+    if (!id) {
+      const modelAvailable = llmConfigured();
+      let sandboxPriceFen: number | undefined;
+      // Missing sandbox settings must not break the normal story entry.
+      try { sandboxPriceFen = sandboxConfig()?.amount; } catch {}
+      return response({ ...await generationOverview(session.userId), modelAvailable, sandboxPriceFen, fragmentPilot: fragmentPilotEnabled() });
+    }
     if (!z.uuid().safeParse(id).success) return fail(...errors.missing);
     const job = await readGeneration(session.userId, id);
     return job ? response({ job: publicJob(job), ...(job.status === "draft" && { creation: confirmedCreation(job.creation) }) }) : fail(...errors.missing);
