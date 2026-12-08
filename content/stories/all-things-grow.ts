@@ -52,6 +52,7 @@ export const allThingsGrowStory = storySchema.parse({
   },
   card: {
     name: "周雨棠",
+    portrait: "/images/catalog/zhouyutang.webp",
     tagline: "万物生长",
     theme: "社会期待与自我认同",
     minutes: 15,

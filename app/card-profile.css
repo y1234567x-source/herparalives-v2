@@ -112,31 +112,28 @@
   opacity: 0.34 !important;
 }
 
-/* 正面立绘：收窄显示区域，避免人物与卡名/题眼重叠 */
+/* 浅紫日常立绘铺满人物光环，脸留在圆的上半，不留旧的镂空木刻空隙 */
 .story-specific-portrait {
-  inset: 46px 18px 108px !important;
-  background-position: center bottom !important;
-}
-
-/* 写实立绘：整块铺进拱形卡（不抠图），底部加浅色渐层保证卡名可读 */
-.story-specific-portrait {
-  inset: 0 !important;
+  top: 64px !important;
+  left: 50% !important;
+  right: auto !important;
+  bottom: auto !important;
+  width: 165px !important;
+  height: 165px !important;
+  transform: translateX(-50%);
+  border-radius: 50% !important;
+  background-repeat: no-repeat !important;
   background-size: cover !important;
-  background-position: center 18% !important;
-  border-radius: 130px 130px 12px 12px;
+  background-position: center 14% !important;
+  z-index: 1;
 }
-.portrait-floor {
-  background: linear-gradient(
-    transparent 42%,
-    rgba(250, 247, 255, 0.72) 62%,
-    rgba(250, 247, 255, 0.94) 78%
-  ) !important;
+.portrait-halo {
+  z-index: 2;
+  pointer-events: none;
+  background: transparent !important;
 }
-
-/* 透明立绘版布局（覆盖之前的整块铺图设置） */
-.story-specific-portrait {
-  inset: 46px 18px 108px !important;
-  background-size: contain !important;
-  background-position: center bottom !important;
-  border-radius: 0 !important;
+.character-card-back {
+  background-size: cover !important;
+  background-position: center 16% !important;
+  background-repeat: no-repeat !important;
 }
