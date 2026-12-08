@@ -85,6 +85,27 @@ export function isJourneyFinished(story: Story, choices: StoryOption[]) {
   return traverse(story, choices).finished;
 }
 
+/**
+ * Longest playable path in choices. Imported stories keep route variants as
+ * alternate forks in the same chapter, so summing chapter.forks overcounts the
+ * run; the screen-restore logic needs the actual path budget.
+ */
+export function maxPathLength(story: Story): number {
+  const walk = (ref: ForkRef | null, seen: Set<string>): number => {
+    if (!ref) return 0;
+    const key = `${ref.chapterIndex}:${ref.forkIndex}`;
+    if (seen.has(key)) return 0;
+    const nextSeen = new Set(seen).add(key);
+    return ref.fork.options.reduce((best, option) => {
+      const next = option.next
+        ? findFork(story, option.next)
+        : linearNext(story, ref);
+      return Math.max(best, 1 + walk(next, nextSeen));
+    }, 0);
+  };
+  return walk(firstFork(story), new Set());
+}
+
 /** 每章有几个岔路（仅用于估算总选择数；实际路径可能因分支而更短）。 */
 export function chapterChoiceCounts(story: Story): number[] {
   return story.chapters.map((chapter) => chapter.forks.length);

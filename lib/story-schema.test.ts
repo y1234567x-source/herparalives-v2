@@ -94,10 +94,10 @@ test("structure limits are enforced", () => {
   assert.throws(() =>
     storySchema.parse(story([2, 2].map(() => ({ forks: [fork("f0", 3)] })))),
   );
-  // 每章 5 个岔路 → 高于上限 4
+  // 每章 17 个岔路 → 高于上限 16（导入故事用同章路线变体）
   assert.throws(() =>
     storySchema.parse(
-      story([2, 2, 2].map(() => ({ forks: Array.from({ length: 5 }, (_, i) => fork(`f${i}`, 3)) }))),
+      story([2, 2, 2].map(() => ({ forks: Array.from({ length: 17 }, (_, i) => fork(`f${i}`, 3)) }))),
     ),
   );
   // 每岔 5 个选项 → 高于上限 4

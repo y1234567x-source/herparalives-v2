@@ -1,4 +1,4 @@
-import { chenYingzhenHalfStory as story } from "../../content/stories/chen-yingzhen-half.ts";
+import { chenYingzhenHalfStory as story } from "./chen-yingzhen-legacy.ts";
 import { firstFork, findFork, linearNext } from "../../lib/journey.ts";
 import type { PersonalStory, Reflection } from "../../lib/personal-reflection.ts";
 

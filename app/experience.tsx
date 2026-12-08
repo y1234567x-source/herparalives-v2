@@ -1,6 +1,7 @@
 "use client";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { DIMENSION_INFO } from "@/lib/dimensions";
 import { sampleStory } from "@/content/stories/sample";
 import { storyCatalog } from "@/content/stories/catalog";
 import GameMenu from "./game-menu";
@@ -19,6 +20,7 @@ import {
   chapterNumberAt,
   chooseEnding,
   earnedFragments,
+  maxPathLength,
   traverse,
 } from "@/lib/journey";
 import { resolveGameScreen, screenForRestoredPath, type GameScreen } from "@/lib/game-navigation";
@@ -100,11 +102,8 @@ export default function Experience({ demo = false }: { demo?: boolean }) {
       window.history.replaceState(null, "", "#collection");
       setView("collection");
     }
-  }, [auth.userId, authReady, view]);
-  const totalChoices = story.chapters.reduce(
-    (sum, c) => sum + c.forks.length,
-    0,
-  );
+  }, [auth.userId, authReady]);
+  const totalChoices = maxPathLength(story);
   // 按故事图逐屏推进：选项可以用 next 跳支线或汇合，不能只看选择次数算位置。
   const path = traverse(story, choices);
   // 阅读页永远显示"当前所在"的章；章末页才显示刚走完的那一章。
@@ -113,6 +112,9 @@ export default function Experience({ demo = false }: { demo?: boolean }) {
   const readerChapter = story.chapters[readerChapterIndex];
   const forkIndex =
     path.current?.forkIndex ?? Math.max(0, readerChapter.forks.length - 1);
+  const visibleForkIndex = path.current
+    ? Math.min(readerChapter.forks.length - 1, path.chapterCounts[readerChapterIndex] ?? 0)
+    : forkIndex;
   const fork = path.current?.fork ?? readerChapter.forks[forkIndex];
   const chapter = path.chapterJustCompleted
     ? story.chapters[path.completedChapterIndex ?? 0]
@@ -121,6 +123,22 @@ export default function Experience({ demo = false }: { demo?: boolean }) {
   const lastFragment = fragments.at(-1);
   const recapIndex = path.completedChapterIndex ?? readerChapterIndex;
   const flags = new Set(choices.flatMap((c) => c.sets));
+  const ending = chooseEnding(story, choices);
+  // 累积回望：每 2 次选择出现一次，把最近两次连起来说。
+  const reflection = (() => {
+    if (!feedback) return null;
+    const recent = [...choices, feedback].slice(-2);
+    if (recent.length < 2) return null;
+    const [a, b] = recent;
+    const same = a.dimension === b.dimension;
+    const aName = DIMENSION_INFO[a.dimension].label;
+    const bName = DIMENSION_INFO[b.dimension].label;
+    const text = same
+      ? `这两次你都在往「${aName}」上走。一次可以算偶然，连着两次，它开始像一种选择倾向。`
+      : `前一次你顾的是「${aName}」，这一次转向了「${bName}」。同一个处境里，你把力气换了地方。`;
+    const turn = `代价上，你先付了「${a.cost.slice(0, 18)}…」，又付了「${b.cost.slice(0, 18)}…」。`;
+    return { text, turn };
+  })();
   const choiceCount = useRef(choices.length);
   choiceCount.current = choices.length;
   const totalCount = useRef(totalChoices);
@@ -340,11 +358,11 @@ export default function Experience({ demo = false }: { demo?: boolean }) {
       )}
       {view === "situation" && <StoryOpening story={story} onStart={() => go("read")} />}
       {view === "read" && (
-        <StoryReader story={story} chapterIndex={readerChapterIndex} forkIndex={forkIndex}
+        <StoryReader story={story} chapterIndex={readerChapterIndex} forkIndex={visibleForkIndex}
           pathStep={(path.chapterCounts[readerChapterIndex] ?? 0) + 1}
           completedChapters={path.boundaries.length} font={font} onFontChange={setFont}>
           <ReadingPassage fork={fork} flags={flags} font={font} />
-          {feedback ? <ChoiceFeedback option={feedback} onContinue={next} />
+          {feedback ? <ChoiceFeedback option={feedback} onContinue={next} reflection={reflection} />
             : <ReadingChoices fork={fork} onChoose={setFeedback} />}
         </StoryReader>
       )}
@@ -358,7 +376,7 @@ export default function Experience({ demo = false }: { demo?: boolean }) {
         </StoryChapterReview>
       )}
       {view === "ending" && (
-        <StoryEnding story={story} ending={chooseEnding(story, choices)}
+        <StoryEnding story={story} ending={ending}
           steps={choices.map((option, index) => ({ option, chapter: chapterNumberAt(index, path.boundaries) }))}
           beforeActions={
             <>
@@ -373,10 +391,69 @@ export default function Experience({ demo = false }: { demo?: boolean }) {
               <ShareControls />
             </>
           }>
+          <button className="primary" onClick={() => go("coach")}>听 Life Coach 的最后一次回望 →</button>
           <button className="primary" onClick={() => go("collection")}>看看收集的碎片 →</button>
           <button className="secondary" onClick={() => go("chapter")}>再看章末回望</button>
           <button className="secondary" onClick={() => start()}>再走一次岔路</button>
         </StoryEnding>
+      )}
+      {view === "coach" && (
+        <section className="reader coach-page">
+          <p className="eyebrow">LIFE COACH · 最后一次回望</p>
+          <h1>你替她做完的每一个选择，都指向同一个问题</h1>
+          <p className="coach-lead">
+            这不是对你人生的判断。只是一面镜子，把你自己做过的事重新摆给你看。
+          </p>
+          {ending.analysis?.mirror ? (
+            <>
+              <div className="coach mirror-block">
+                <span>✧ 我看到的模式</span>
+                <p>{ending.analysis.mirror.pattern}</p>
+              </div>
+              <div className="coach mirror-block">
+                <span>✧ 这里有一处矛盾</span>
+                <p>{ending.analysis.mirror.tension}</p>
+              </div>
+              <div className="coach mirror-block">
+                <span>✧ 你大概没有说出口的</span>
+                <p>{ending.analysis.mirror.unspoken}</p>
+              </div>
+              <div className="coach coach-hero">
+                <span>✧ 留给自己的问题</span>
+                <p className="coach-question">{ending.analysis.mirror.question}</p>
+              </div>
+            </>
+          ) : (
+            <>
+              <div className="coach coach-hero">
+                <span>✧ 留给自己的问题</span>
+                <p className="coach-question">{story.closingQuestion}</p>
+              </div>
+              {ending.analysis?.protected.length ? (
+                <div className="coach mirror-block">
+                  <span>✧ 你反复回到的那件事</span>
+                  <p>{ending.analysis.protected.join("、")}。</p>
+                  <small>而每一次选择，都有代价落在那之外的地方。</small>
+                </div>
+              ) : null}
+              {ending.analysis?.givenUp.length ? (
+                <div className="coach mirror-block">
+                  <span>✧ 你反复放下的</span>
+                  <p>{ending.analysis.givenUp.join("、")}。</p>
+                  <small>这些不一定写在你说过的话里，但都写在你做过的选择里。</small>
+                </div>
+              ) : null}
+            </>
+          )}
+          <div className="coach-actions">
+            <button className="primary" onClick={() => go("collection")}>
+              看看收集的碎片 →
+            </button>
+            <button className="secondary" onClick={() => start()}>
+              再走一次岔路
+            </button>
+          </div>
+        </section>
       )}
       {view === "collection" && (
         <MySpace

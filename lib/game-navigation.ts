@@ -5,6 +5,7 @@ export const GAME_SCREENS = [
   "read",
   "chapter",
   "ending",
+  "coach",
   "collection",
   "personal",
 ] as const;

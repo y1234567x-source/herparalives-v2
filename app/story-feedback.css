@@ -366,3 +366,314 @@
   }
   .fragment-pop.is-inview::after { display: none; }
 }
+/* ── 选择后的即时剧情：多段正文 ── */
+.choice-outcome {
+  margin: 14px 0 4px;
+}
+.choice-outcome p {
+  margin: 0 0 10px;
+  color: #4a4162;
+  font-size: 13px;
+  line-height: 1.9;
+}
+
+/* ── 累积回望：每两次选择后出现一次 ── */
+.reflection-block {
+  margin: 14px 0 18px;
+  padding: 16px 18px;
+  border-left: 3px solid rgba(143, 116, 181, 0.5);
+  border-radius: 0 12px 12px 0;
+  background: rgba(243, 236, 251, 0.9);
+  animation: reflection-in 0.6s ease both;
+}
+.reflection-block > span {
+  display: block;
+  margin-bottom: 8px;
+  color: var(--accent);
+  font: 800 10px/1.6 var(--serif);
+  letter-spacing: 0.14em;
+}
+.reflection-block > p {
+  margin: 0 0 6px;
+  color: #4a4162;
+  font-size: 13px;
+  line-height: 1.8;
+}
+.reflection-block > small {
+  color: #7c7099;
+  font-size: 11px;
+  line-height: 1.7;
+}
+@keyframes reflection-in {
+  from {
+    opacity: 0;
+    transform: translateX(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* ── 结局页：全程综合分析 ── */
+.ending-analysis {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+  margin: 22px 0 18px;
+}
+.ending-analysis section {
+  padding: 16px 18px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.78);
+}
+.ending-analysis small {
+  display: block;
+  margin-bottom: 8px;
+  color: var(--accent);
+  font: 800 10px/1.6 var(--serif);
+  letter-spacing: 0.12em;
+}
+.ending-analysis ul,
+.ending-losses ul {
+  margin: 0;
+  padding-left: 18px;
+}
+.ending-analysis li,
+.ending-losses li {
+  color: #4a4162;
+  font-size: 12px;
+  line-height: 1.9;
+}
+.ending-losses {
+  margin: 18px 0;
+  padding: 18px 20px;
+  border-radius: 14px;
+  background: rgba(252, 244, 244, 0.86);
+}
+.ending-losses h3 {
+  margin: 0 0 10px;
+  font: 400 17px/1.5 var(--serif);
+}
+.ending-losses > small {
+  display: block;
+  margin: 12px 0 6px;
+  color: #9a6a6a;
+  font: 800 10px/1.6 var(--serif);
+  letter-spacing: 0.12em;
+}
+.ending-turns {
+  margin: 20px 0;
+}
+.ending-turns h3 {
+  margin: 0 0 12px;
+  font: 400 17px/1.5 var(--serif);
+}
+.ending-turns ol {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: turn;
+}
+.ending-turns li {
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.78);
+  counter-increment: turn;
+}
+.ending-turns li:before {
+  content: "转折 " counter(turn);
+  display: block;
+  margin-bottom: 5px;
+  color: var(--accent);
+  font: 800 9px/1.6 var(--serif);
+  letter-spacing: 0.14em;
+}
+.ending-turns strong {
+  display: block;
+  color: var(--ink);
+  font-size: 13px;
+}
+.ending-turns p {
+  margin: 6px 0 0;
+  color: #6f6684;
+  font-size: 12px;
+  line-height: 1.75;
+}
+@media (max-width: 760px) {
+  .ending-analysis {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ── 结局页 coach 强化：更大、更醒目 ── */
+.closing-coach {
+  margin: 26px 0 22px !important;
+  padding: 24px 26px !important;
+  border-left: 4px solid var(--accent) !important;
+  border-radius: 0 16px 16px 0 !important;
+  background: linear-gradient(
+    135deg,
+    rgba(243, 236, 251, 0.96),
+    rgba(253, 250, 255, 0.96)
+  ) !important;
+  box-shadow: 0 14px 36px rgba(76, 54, 110, 0.12) !important;
+}
+.closing-coach > span {
+  font-size: 11px !important;
+}
+.coach-question {
+  margin: 10px 0 0 !important;
+  color: var(--ink) !important;
+  font: 400 clamp(18px, 2.4vw, 23px) / 1.65 var(--serif) !important;
+  letter-spacing: 0.01em;
+}
+.coach-mirror {
+  margin: 16px 0 0 !important;
+  padding-top: 14px;
+  border-top: 1px solid rgba(143, 116, 181, 0.22);
+  color: #5f5578 !important;
+  font-size: 13px !important;
+  line-height: 1.9 !important;
+}
+
+/* ── 选择清单折叠 ── */
+.choice-history-wrap {
+  margin: 22px 0 18px;
+  border: 1px solid rgba(143, 116, 181, 0.2);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.6);
+}
+.choice-history-wrap > summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 14px 18px;
+  color: #4a4162;
+  font-size: 13px;
+  cursor: pointer;
+  list-style: none;
+}
+.choice-history-wrap > summary::-webkit-details-marker {
+  display: none;
+}
+.choice-history-wrap > summary::before {
+  content: "▸";
+  margin-right: 8px;
+  color: var(--accent);
+  transition: transform 0.2s;
+}
+.choice-history-wrap[open] > summary::before {
+  transform: rotate(90deg);
+}
+.choice-history-wrap > summary span {
+  color: #8a7fa6;
+  font-size: 10px;
+  letter-spacing: 0.1em;
+}
+.choice-history-wrap .choice-history {
+  margin: 0;
+  padding: 0 18px 18px;
+}
+
+/* ── Coach 独立页 ── */
+.coach-page {
+  max-width: 780px;
+  margin: 0 auto;
+  padding-bottom: 80px;
+}
+.coach-page > h1 {
+  margin-bottom: 12px;
+  font: 400 clamp(26px, 3.6vw, 38px) / 1.45 var(--serif) !important;
+  color: var(--ink);
+}
+.coach-lead {
+  margin: 0 0 28px;
+  color: #6f6684;
+  font-size: 13px;
+  line-height: 1.9;
+}
+.coach-hero {
+  margin: 0 0 22px !important;
+  padding: 28px 30px !important;
+  border-left: 4px solid var(--accent) !important;
+  border-radius: 0 18px 18px 0 !important;
+  background: linear-gradient(
+    135deg,
+    rgba(243, 236, 251, 0.97),
+    rgba(253, 250, 255, 0.97)
+  ) !important;
+  box-shadow: 0 18px 46px rgba(76, 54, 110, 0.14) !important;
+  animation: coach-rise 0.8s cubic-bezier(0.2, 0.9, 0.3, 1) both;
+}
+.coach-hero > span {
+  font-size: 11px !important;
+}
+.coach-hero .coach-question {
+  margin: 12px 0 0 !important;
+  color: var(--ink) !important;
+  font: 400 clamp(20px, 2.8vw, 27px) / 1.7 var(--serif) !important;
+  letter-spacing: 0.01em;
+}
+.mirror-block {
+  margin: 0 0 16px !important;
+  padding: 20px 24px !important;
+  border-left: 3px solid rgba(143, 116, 181, 0.34) !important;
+  border-radius: 0 14px 14px 0 !important;
+  background: rgba(255, 255, 255, 0.7) !important;
+  animation: coach-rise 0.8s cubic-bezier(0.2, 0.9, 0.3, 1) 0.12s both;
+}
+.mirror-block > span {
+  font-size: 10px !important;
+}
+.mirror-block > p {
+  margin: 9px 0 0;
+  color: #4a4162;
+  font-size: 14px;
+  line-height: 1.9;
+}
+.mirror-block > small {
+  display: block;
+  margin-top: 9px;
+  color: #7c7099;
+  font-size: 11.5px;
+  line-height: 1.8;
+}
+.coach-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 28px;
+}
+@keyframes coach-rise {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (max-width: 760px) {
+  .coach-actions {
+    display: grid;
+  }
+  .coach-hero {
+    padding: 22px 20px !important;
+  }
+}
+
+
+/* Coach 页：模式 / 矛盾 / 未说出口 三块依次出现，最后落在一个问题上 */
+.coach-page .mirror-block:nth-of-type(2) {
+  animation-delay: 0.18s;
+}
+.coach-page .mirror-block:nth-of-type(3) {
+  animation-delay: 0.36s;
+}
+.coach-hero {
+  animation-delay: 0.54s !important;
+}

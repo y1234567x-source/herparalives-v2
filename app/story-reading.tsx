@@ -13,8 +13,14 @@ export function ReadingPassage({ fork, flags, font, continuation }: {
       <p className="echo" key={ifFlag}>↳ {text}</p>,
     )}
     <div className="prose" style={{ fontSize: font }}>
-      {fork.scenes.map((scene, index) => <p key={index}>{scene}</p>)}
-      {continuation?.trim() ? <p>{continuation}</p> : null}
+      {fork.scenes.flatMap((scene, sceneIndex) =>
+        scene.split(/\n\s*\n/).map((paragraph, paragraphIndex) =>
+          <p key={`${sceneIndex}-${paragraphIndex}`}>{paragraph}</p>,
+        ),
+      )}
+      {continuation?.trim()
+        ? continuation.split(/\n\s*\n/).map((paragraph, index) => <p key={`continuation-${index}`}>{paragraph}</p>)
+        : null}
     </div>
   </>;
 }
@@ -71,10 +77,11 @@ export function StoryReader({ story, chapterIndex, forkIndex, pathStep, complete
   );
 }
 
-export function ChoiceFeedback({ option, onContinue, disabled }: {
+export function ChoiceFeedback({ option, onContinue, disabled, reflection }: {
   option: StoryOption;
   onContinue: () => void;
   disabled?: boolean;
+  reflection?: { text: string; turn: string } | null;
 }) {
   return (
     <div className="coach choice-feedback" aria-live="polite">
@@ -89,11 +96,23 @@ export function ChoiceFeedback({ option, onContinue, disabled }: {
           </span>)}
       </div>
       <p>{option.reason}</p>
+      {option.outcome && option.outcome !== option.reason && (
+        <div className="choice-outcome">
+          {option.outcome.split(/\n\s*\n/).map((paragraph, index) => <p key={index}>{paragraph}</p>)}
+        </div>
+      )}
       <div className="feedback-grid">
         <div><small>获得</small><p>{option.gain ?? "—"}</p></div>
         <div><small>代价</small><p>{option.cost}</p></div>
         <div><small>仍然未知</small><p>{option.unknown ?? "—"}</p></div>
       </div>
+      {reflection && (
+        <div className="reflection-block">
+          <span>✧ 隔一段时间，回头看这几次</span>
+          <p>{reflection.text}</p>
+          <small>{reflection.turn}</small>
+        </div>
+      )}
       <button className="primary" disabled={disabled} onClick={onContinue}>继续这段人生 →</button>
     </div>
   );

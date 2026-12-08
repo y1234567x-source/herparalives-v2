@@ -166,6 +166,50 @@ export function StoryEnding({ story, ending, steps, beforeActions, children }: {
       <h1>{ending.title}</h1>
       <p className="prose">{ending.text}</p>
       <Radar choices={steps.map(({ option }) => option)} name={story.card.name} />
+      {ending.analysis && (
+        <div className="ending-analysis">
+          {ending.analysis.protected.length > 0 && (
+            <section>
+              <small>这一路，她反复在保护</small>
+              <ul>{ending.analysis.protected.map((item) => <li key={item}>{item}</li>)}</ul>
+            </section>
+          )}
+          {ending.analysis.givenUp.length > 0 && (
+            <section>
+              <small>以及反复被放下的</small>
+              <ul>{ending.analysis.givenUp.map((item) => <li key={item}>{item}</li>)}</ul>
+            </section>
+          )}
+        </div>
+      )}
+      {ending.losses.length > 0 && (
+        <div className="ending-losses">
+          <h3>{ending.title}，代价是</h3>
+          <ul>{ending.losses.map((item) => <li key={item}>{item}</li>)}</ul>
+          {ending.unresolved.length > 0 && (
+            <>
+              <small>还没解决的</small>
+              <ul>{ending.unresolved.map((item) => <li key={item}>{item}</li>)}</ul>
+            </>
+          )}
+        </div>
+      )}
+      {ending.analysis && ending.analysis.turningPoints.length > 0 && (
+        <div className="ending-turns">
+          <h3>回头看，转折发生在这些地方</h3>
+          <ol>
+            {ending.analysis.turningPoints.map((turn) => {
+              const picked = steps.find(({ option }) => option.id === turn.choiceId)?.option;
+              return (
+                <li key={turn.choiceId}>
+                  <strong>{picked?.text ?? "那一次选择"}</strong>
+                  <p>{turn.note}</p>
+                </li>
+              );
+            })}
+          </ol>
+        </div>
+      )}
       <h3>这一路，你替她做过的选择</h3>
       <ol className="choice-history">
         {steps.map(({ option, chapter }) => <li key={option.id}>
