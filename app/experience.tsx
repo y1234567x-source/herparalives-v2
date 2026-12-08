@@ -17,12 +17,13 @@ import { restoreJourney } from "@/lib/local-library";
 import { useJourneyLibrary } from "@/lib/use-journey-library";
 import type { Story, StoryOption } from "@/lib/story-schema";
 import {
+  chapterNumberAt,
   chooseEnding,
   earnedFragments,
   maxPathLength,
   traverse,
 } from "@/lib/journey";
-import { resolveGameScreen, type GameScreen } from "@/lib/game-navigation";
+import { resolveGameScreen, screenForRestoredPath, type GameScreen } from "@/lib/game-navigation";
 import ShareControls from "./share-controls";
 import StorySurvey from "./story-survey";
 
@@ -43,6 +44,7 @@ export default function Experience({ demo = false }: { demo?: boolean }) {
     sync,
     guestCount,
     importGuest,
+    ready: libraryReady,
   } = useJourneyLibrary(auth.userId);
   const [login, setLogin] = useState<"draw" | "account" | null>(null);
   const [motionPaused, setMotionPaused] = useState(false);
@@ -50,6 +52,9 @@ export default function Experience({ demo = false }: { demo?: boolean }) {
   const guestDrawAllowed = useRef(false);
   const runId = useRef<string | null>(null);
   const authVersion = useRef(0);
+  const [authReady, setAuthReady] = useState(false);
+  const [booted, setBooted] = useState(false);
+  const ownerRef = useRef<string | null>(null);
   useEffect(() => {
     setLogin(null);
     pendingDraw.current = null;
@@ -68,7 +73,10 @@ export default function Experience({ demo = false }: { demo?: boolean }) {
         .then((status: AuthStatus) => {
           if (version === authVersion.current) setAuth(status);
         })
-        .catch(() => {});
+        .catch(() => {})
+        .finally(() => {
+          if (version === authVersion.current) setAuthReady(true);
+        });
     };
     refreshAuth();
     window.addEventListener("focus", refreshAuth);
@@ -78,14 +86,23 @@ export default function Experience({ demo = false }: { demo?: boolean }) {
     };
   }, []);
   useEffect(() => {
+    if (!authReady) return;
+    const owner = auth.userId ?? "";
+    if (ownerRef.current === null) {
+      ownerRef.current = owner;
+      return;
+    }
+    if (ownerRef.current === owner) return;
+    ownerRef.current = owner;
     setChoices([]);
     setFeedback(null);
     runId.current = null;
+    setStory(sampleStory);
     if (["read", "chapter", "ending", "situation"].includes(view)) {
       window.history.replaceState(null, "", "#collection");
       setView("collection");
     }
-  }, [auth.userId]);
+  }, [auth.userId, authReady]);
   const totalChoices = maxPathLength(story);
   // 按故事图逐屏推进：选项可以用 next 跳支线或汇合，不能只看选择次数算位置。
   const path = traverse(story, choices);
@@ -128,8 +145,11 @@ export default function Experience({ demo = false }: { demo?: boolean }) {
   totalCount.current = totalChoices;
   const boundariesRef = useRef(path.boundaries);
   boundariesRef.current = path.boundaries;
+  const finishedRef = useRef(path.finished);
+  finishedRef.current = path.finished;
   useEffect(() => {
     const syncScreen = () => {
+      if (!booted) return;
       const screen = window.location.hash.slice(1);
       if (screen === "personal") {
         router.replace("/personal-life");
@@ -141,6 +161,7 @@ export default function Experience({ demo = false }: { demo?: boolean }) {
           choiceCount.current,
           totalCount.current,
           boundariesRef.current,
+          finishedRef.current,
         ),
       );
       window.scrollTo(0, 0);
@@ -152,7 +173,15 @@ export default function Experience({ demo = false }: { demo?: boolean }) {
       window.removeEventListener("popstate", syncScreen);
       window.removeEventListener("hashchange", syncScreen);
     };
-  }, [router]);
+  }, [router, booted]);
+  useEffect(() => {
+    if (!authReady || !libraryReady || booted) return;
+    const screen = window.location.hash.slice(1);
+    const playing = ["situation", "read", "chapter", "ending"].includes(screen);
+    const record = library.find((item) => item.choiceIds.length > 0);
+    if (playing && record) resumeRecord(record);
+    setBooted(true);
+  }, [authReady, libraryReady, booted, library]);
   const go = (v: View) => {
     if (window.location.hash !== "#" + v)
       window.history.pushState(null, "", "#" + v);
@@ -180,15 +209,7 @@ export default function Experience({ demo = false }: { demo?: boolean }) {
     setFeedback(null);
     runId.current = record.id;
     const restoredPath = traverse(restored.story, restored.choices);
-    go(
-      restored.choices.length === 0
-        ? "situation"
-        : restoredPath.chapterJustCompleted
-          ? "chapter"
-          : restoredPath.finished
-            ? "ending"
-            : "read",
-    );
+    go(screenForRestoredPath(restored.choices.length, restoredPath.finished, restoredPath.chapterJustCompleted));
   };
   const requestDraw = (action: () => void) => {
     if (auth.userLabel || guestDrawAllowed.current) {
@@ -325,14 +346,7 @@ export default function Experience({ demo = false }: { demo?: boolean }) {
           share={<ShareControls />}
           onContinue={
             choices.length
-              ? () =>
-                  go(
-                    path.chapterJustCompleted
-                      ? "chapter"
-                      : path.finished
-                        ? "ending"
-                        : "read",
-                  )
+              ? () => go(screenForRestoredPath(choices.length, path.finished, path.chapterJustCompleted))
               : library[0]
                 ? () => resumeRecord(library[0])
                 : undefined
@@ -345,6 +359,7 @@ export default function Experience({ demo = false }: { demo?: boolean }) {
       {view === "situation" && <StoryOpening story={story} onStart={() => go("read")} />}
       {view === "read" && (
         <StoryReader story={story} chapterIndex={readerChapterIndex} forkIndex={visibleForkIndex}
+          pathStep={(path.chapterCounts[readerChapterIndex] ?? 0) + 1}
           completedChapters={path.boundaries.length} font={font} onFontChange={setFont}>
           <ReadingPassage fork={fork} flags={flags} font={font} />
           {feedback ? <ChoiceFeedback option={feedback} onContinue={next} reflection={reflection} />
@@ -362,7 +377,7 @@ export default function Experience({ demo = false }: { demo?: boolean }) {
       )}
       {view === "ending" && (
         <StoryEnding story={story} ending={ending}
-          steps={choices.map((option, index) => ({ option, chapter: Math.floor(index / 3) + 1 }))}
+          steps={choices.map((option, index) => ({ option, chapter: chapterNumberAt(index, path.boundaries) }))}
           beforeActions={
             <>
               {path.finished && runId.current && (
@@ -378,6 +393,7 @@ export default function Experience({ demo = false }: { demo?: boolean }) {
           }>
           <button className="primary" onClick={() => go("coach")}>听 Life Coach 的最后一次回望 →</button>
           <button className="primary" onClick={() => go("collection")}>看看收集的碎片 →</button>
+          <button className="secondary" onClick={() => go("chapter")}>再看章末回望</button>
           <button className="secondary" onClick={() => start()}>再走一次岔路</button>
         </StoryEnding>
       )}

@@ -317,9 +317,12 @@ button:disabled {
   opacity: 0.45;
   box-shadow: none;
 }
+.menu-start,
+.menu-personal {
+  width: 100%;
+  max-width: none;
+}
 .menu-start {
-  width: 342px;
-  max-width: 100%;
   border: 1px solid #d1bf8a8a;
   background: linear-gradient(100deg, #b7a67116, #ddce9b28, #b7a67116);
   color: #efe0b9;
@@ -336,10 +339,13 @@ button:disabled {
   gap: 16px;
   backdrop-filter: blur(12px);
 }
-.menu-start i {
+.menu-start > i,
+.menu-personal > i,
+.personal-entry > i {
   font-style: normal;
   font-size: 22px;
-  color: #cdbd8d;
+  font-weight: 400;
+  line-height: 1;
 }
 .menu-start:hover {
   background: #d1c29226;
@@ -353,16 +359,14 @@ button:disabled {
   letter-spacing: 2px;
 }
 .menu-personal {
-  border: 0;
-  margin: 24px auto 0;
-  padding: 10px 5px;
-  width: min(100%, 342px);
-  color: #bdc0ad;
-  gap: 12px;
+  border: 1px solid rgba(189, 192, 173, 0.45);
+  margin: 0;
+  color: #d7d3c4;
+  background: rgba(18, 32, 30, 0.35);
 }
-.menu-personal > span:first-child {
+.menu-personal > i {
   color: #bcab8d;
-  font-size: 25px;
+  font-size: 22px;
 }
 .menu-personal strong {
   font: 12px var(--serif);
@@ -375,6 +379,7 @@ button:disabled {
   margin-top: 7px;
 }
 .menu-personal > span:last-child {
+  margin-left: 0;
   color: #bdb99f;
   font-size: 13px;
 }
@@ -385,9 +390,10 @@ button:disabled {
   margin: 25px 0 0;
 }
 .menu-promise {
-  bottom: 14px;
-  font: 9px/2.2 var(--serif);
-  letter-spacing: 2px;
+  position: static;
+  bottom: auto;
+  font: 15px/1.7 var(--serif);
+  letter-spacing: 0.04em;
   color: #9eab98;
 }
 .menu-promise span {
@@ -1535,15 +1541,15 @@ button:disabled {
     letter-spacing: 1px;
     margin-bottom: 30px;
   }
-  .menu-start {
-    max-width: 300px;
-    width: 100%;
-    font-size: 13px;
-    padding: 18px 21px;
+  .menu-actions {
+    width: min(100% - 32px, 342px);
   }
+  .menu-start,
   .menu-personal {
-    width: min(100%, 300px);
-    margin-top: 18px;
+    max-width: none;
+    width: 100%;
+    font-size: 15px;
+    padding: 18px 21px;
   }
   .menu-personal strong {
     font-size: 11px;
@@ -1557,9 +1563,10 @@ button:disabled {
     margin-top: 19px;
   }
   .menu-promise {
-    font-size: 8px;
-    letter-spacing: 1px;
-    bottom: 10px;
+    font-size: 15px;
+    letter-spacing: 0;
+    bottom: auto;
+    line-height: 1.7;
   }
   .menu-promise span {
     font-size: 7px;

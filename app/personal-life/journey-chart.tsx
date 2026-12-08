@@ -4,6 +4,12 @@ import { useId, useState } from "react";
 import { DIMENSIONS, DIMENSION_INFO, type Dimension } from "@/lib/dimensions";
 import type { ReflectionFacts } from "@/lib/personal-reflection";
 
+function axisLabel(label: string) {
+  if (label.length < 4) return label;
+  const head = label.length % 2 === 1 ? Math.ceil(label.length / 2) : label.length / 2;
+  return <>{label.slice(0, head)}<br />{label.slice(head)}</>;
+}
+
 export default function JourneyChart({ points }: { points: ReflectionFacts["points"] }) {
   const heading = useId();
   const [dimension, setDimension] = useState<Dimension>();
@@ -46,7 +52,7 @@ export default function JourneyChart({ points }: { points: ReflectionFacts["poin
       <div className="pl-axis" style={{ gridTemplateColumns: "repeat(" + points.length + ", minmax(0, 1fr))" }}>
         {points.map((p, i) => (
           <button key={p.id} aria-pressed={active === i} onClick={() => setActive(i)}
-            onPointerEnter={() => setActive(i)} onFocus={() => setActive(i)}>{p.label}</button>
+            onPointerEnter={() => setActive(i)} onFocus={() => setActive(i)}>{axisLabel(p.label)}</button>
         ))}
       </div>
       <div className="pl-chart-detail">

@@ -150,6 +150,13 @@ export function earnedFragments(story: Story, choices: StoryOption[]) {
   return fragments;
 }
 
+/** 第 n 次选择落在第几章（1 起算）。boundaries 为每章走完时的累计选择数。 */
+export function chapterNumberAt(choiceIndex: number, boundaries: number[]) {
+  const at = choiceIndex + 1;
+  const found = boundaries.findIndex((boundary) => at <= boundary);
+  return found === -1 ? Math.max(boundaries.length, 1) : found + 1;
+}
+
 export function chooseEnding(story: Story, choices: StoryOption[]) {
   const flags = new Set(choices.flatMap((o) => o.sets));
   return (

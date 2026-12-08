@@ -110,7 +110,12 @@ export default function MySpace({
           <span>抵达过的结局</span>
         </p>
       </div>
-      <Link className="text-action" href="/personal-life">我的人生与私人回望</Link>
+      <Link className="personal-entry entry-capsule" href="/personal-life">
+        <i aria-hidden="true">✧</i>
+        <span>我的人生与私人回望</span>
+        <span aria-hidden="true">→</span>
+      </Link>
+      <p className="personal-entry-note">{userLabel ? "登录后的故事保存在账号里。" : "可以先走一段留在本机的示例旅程。"}</p>
       <div className="my-tabs" role="tablist" aria-label="我的收藏">
         <button
           id="fragment-tab"
@@ -161,10 +166,10 @@ export default function MySpace({
             其中 {personalTotal} 枚来自个人故事{personal?.preview ? "试玩，仅在此标签页保留" : ""}。个人故事碎片用于收藏，兑换规则沿用故事馆的记录。
           </p>}
           <p className="collection-footnote">
-            集齐五种碎片，便离「我的平行人生」更近一步。
+            集齐五种碎片，以后可以兑换一次「我的平行人生」。兑换入口尚未接通。
             {userLabel
               ? "碎片随故事记录同步到账号；以同步状态为准。"
-              : "游客记录保留在本机，清理浏览器后可能丢失。"}
+              : "游客记录留在本机。现在也可以直接走进示例旅程。"}
           </p>
         </div>
       ) : (

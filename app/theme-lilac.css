@@ -264,6 +264,11 @@ body {
 .notice,
 .situation-grid p,
 .reader-meta,
+.choice-history,
+.choice-history small,
+.muted,
+.radar + p,
+.coach,
 .echo,
 .flip-hint {
   color: #7c7099 !important;
@@ -381,4 +386,374 @@ body {
 }
 .hall-card {
   filter: drop-shadow(0 14px 26px rgba(76, 54, 110, 0.18));
+}
+
+/* 首页个人入口：去掉深色残影，提到能读清的字号 */
+.menu-personal,
+.menu-content h1,
+.menu-personal strong,
+.menu-personal small {
+  text-shadow: none !important;
+}
+.menu-actions {
+  width: min(100%, 342px);
+}
+.menu-personal {
+  width: 100% !important;
+  max-width: none !important;
+  margin: 0 !important;
+  padding: 20px 24px !important;
+  border-radius: 40px;
+  background: rgba(255, 252, 255, 0.92) !important;
+  border: 1px solid rgba(120, 96, 160, 0.28) !important;
+  box-shadow: 0 10px 26px rgba(96, 72, 138, 0.16);
+  color: #2a2340 !important;
+  font-size: 16px !important;
+  letter-spacing: 0 !important;
+}
+.menu-personal > span:nth-child(2),
+.menu-start > span:first-of-type {
+  white-space: nowrap;
+}
+.menu-note,
+.personal-entry-note {
+  color: #4e4568 !important;
+  font-size: 15px !important;
+  line-height: 1.6 !important;
+  text-shadow: none !important;
+}
+.menu-whisper,
+.menu-promise,
+.menu-promise span {
+  color: #4e4568 !important;
+  font-size: 15px !important;
+  line-height: 1.7 !important;
+  text-shadow: none !important;
+}
+.menu-whisper { margin: 1.5rem 0 0 !important; }
+.menu-promise { margin: 0.45rem auto 0 !important; }
+.menu-start,
+.menu-personal {
+  box-sizing: border-box;
+  height: 72px;
+  min-height: 72px;
+  font-size: 16px !important;
+  letter-spacing: 0 !important;
+  line-height: 1.2;
+}
+.hpl-share [role="status"] {
+  color: #2f2744 !important;
+  background: rgba(255, 252, 255, 0.92);
+  border-radius: 999px;
+  padding: 0.35rem 0.8rem;
+  font-size: 0.95rem;
+}
+
+/* 顶栏：细字重下「主」的上横会消失 */
+.game-back,
+.game-location {
+  color: #2f2744 !important;
+  font-weight: 650 !important;
+  text-shadow: none !important;
+}
+.game-back {
+  font-size: 15px !important;
+  letter-spacing: 0.08em !important;
+}
+.game-location {
+  font-size: 15px !important;
+  letter-spacing: 0.12em !important;
+}
+.game-endnote {
+  color: #4e4568 !important;
+  font-size: 14px !important;
+  letter-spacing: 0.08em !important;
+  opacity: 1 !important;
+}
+
+/* 搜索框至少 16px，避免 iPhone 聚焦时放大页面 */
+.story-search input,
+.story-search input::placeholder {
+  font-size: 16px !important;
+}
+.story-search input {
+  color: #2f2744 !important;
+}
+.story-search input::placeholder {
+  color: #6a6080 !important;
+}
+
+/* 收藏页：浅紫底上的旧金绿改成能读的墨紫 */
+.my-identity .eyebrow,
+.my-status,
+.my-status span,
+.text-action,
+.my-tabs button,
+.my-tabs button[aria-selected="true"],
+.my-tabs small,
+.collection-intro,
+.gem-collection h3,
+.gem-collection article > span,
+.gem-collection article > p,
+.collection-footnote,
+.atlas-entry small,
+.atlas-entry h3,
+.atlas-entry p,
+.atlas-entry > span,
+.space-empty h3,
+.space-empty p,
+.space-empty > span,
+.traveler-emblem {
+  color: #3d3454 !important;
+  text-shadow: none !important;
+}
+.my-identity h1,
+.my-stats strong,
+.atlas-entry h3,
+.space-empty h3 {
+  color: #2a2340 !important;
+}
+.my-stats strong {
+  font-size: 2rem !important;
+}
+.my-stats span,
+.collection-intro,
+.collection-footnote,
+.gem-collection article > span {
+  color: #4e4568 !important;
+  font-size: 0.95rem !important;
+}
+.my-identity .eyebrow {
+  font-size: 0.78rem !important;
+  letter-spacing: 0.14em !important;
+}
+.my-status {
+  font-size: 0.95rem !important;
+}
+.text-action {
+  font-size: 1rem !important;
+  color: #5d4d86 !important;
+}
+.my-tabs button {
+  font-size: 1.05rem !important;
+}
+.my-tabs button[aria-selected="true"] {
+  color: #5c457f !important;
+}
+.traveler-emblem {
+  border-color: rgba(92, 70, 128, 0.28) !important;
+  background: radial-gradient(circle, rgba(183, 158, 214, 0.28), transparent 70%) !important;
+  color: #6d5a90 !important;
+  box-shadow: none !important;
+}
+.my-stats {
+  border-color: rgba(92, 70, 128, 0.16) !important;
+}
+.my-stats i {
+  background: rgba(92, 70, 128, 0.28) !important;
+}
+.gem-collection {
+  grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr)) !important;
+}
+.gem-collection article > p {
+  max-width: 12rem !important;
+  margin-inline: auto !important;
+  font-size: 0.95rem !important;
+  line-height: 1.7 !important;
+  color: #3f3658 !important;
+  word-break: keep-all;
+}
+.gem-collection h3 {
+  color: #2f2744 !important;
+}
+.collection-footnote {
+  max-width: 40rem;
+  margin-inline: auto !important;
+  line-height: 1.75 !important;
+}
+.personal-entry {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: fit-content;
+  min-height: 52px;
+  margin: 0.5rem auto 0.45rem;
+  padding: 0.85rem 1.35rem;
+  border: 1px solid rgba(92, 70, 128, 0.28);
+  border-radius: 999px;
+  background: rgba(255, 252, 255, 0.8);
+  color: #2f2744 !important;
+  text-decoration: none;
+  text-align: center;
+  font-size: 1rem;
+}
+.personal-entry-note {
+  margin: 0 auto 1.25rem;
+  max-width: 22rem;
+  text-align: center;
+}
+.personal-entry:hover,
+.personal-entry:focus-visible {
+  border-color: rgba(92, 70, 128, 0.55);
+}
+
+/* 登录弹窗改到浅紫，输入至少 16px */
+.login-dialog {
+  border: 1px solid rgba(120, 96, 160, 0.28) !important;
+  border-radius: 1.4rem !important;
+  background:
+    radial-gradient(ellipse at 50% 0, rgba(183, 158, 214, 0.28), transparent 62%),
+    #f7f3fb !important;
+  color: #2f2744 !important;
+  box-shadow: 0 30px 80px rgba(76, 54, 110, 0.22) !important;
+}
+.login-dialog::backdrop {
+  background: rgba(43, 35, 64, 0.46) !important;
+}
+.login-surface > .eyebrow {
+  font-size: 0.72rem !important;
+  letter-spacing: 0.16em !important;
+  color: #6d5a90 !important;
+}
+.login-surface h2,
+.login-copy,
+.login-guest,
+.login-note,
+.login-field > span,
+.login-field i,
+.login-availability,
+.login-message,
+.dialog-close,
+.send-code {
+  color: #2f2744 !important;
+  text-shadow: none !important;
+}
+.login-surface h2 {
+  font-size: clamp(1.7rem, 4vw, 2rem) !important;
+  letter-spacing: 0.04em !important;
+}
+.login-copy,
+.login-availability,
+.login-note,
+.login-guest,
+.login-message {
+  font-size: 1rem !important;
+  line-height: 1.7 !important;
+}
+.login-availability {
+  padding: 0.75rem 0.9rem;
+  border-radius: 0.8rem;
+  background: rgba(143, 116, 181, 0.12);
+}
+.login-field > span {
+  font-size: 0.95rem !important;
+}
+.login-field > div {
+  border-bottom-color: rgba(92, 70, 128, 0.35) !important;
+}
+.login-field input {
+  color: #2a2340 !important;
+  font-size: 16px !important;
+}
+.login-field input::placeholder {
+  color: #6a6080 !important;
+  font-size: 16px !important;
+}
+.login-gem {
+  color: #6d5a90 !important;
+}
+.login-gem .fragment-gem {
+  filter: none !important;
+}
+.send-code {
+  font-size: 0.95rem !important;
+}
+.login-guest {
+  min-height: 44px;
+}
+.reader-meta,
+.choice-history,
+.choice-history small,
+.choice-history li,
+.muted,
+.coach,
+.notice,
+.situation-grid p {
+  color: #3f3658 !important;
+}
+
+@media (max-width: 800px) {
+  .menu-actions { width: min(100% - 32px, 342px); }
+}
+@media (max-width: 480px) {
+  .menu-personal { width: 100% !important; border-radius: 40px; letter-spacing: 0 !important; }
+  .menu-note, .personal-entry-note { font-size: 15px !important; line-height: 1.6 !important; }
+  .my-space { padding: 24px 16px 48px; }
+  .my-identity, .my-stats { flex-wrap: wrap; }
+  .my-identity h1, .my-stats strong { letter-spacing: 0; }
+  .my-status, .my-stats span, .collection-intro, .collection-footnote,
+  .gem-collection article > p, .gem-collection article > span, .my-tabs button {
+    font-size: 15px !important; letter-spacing: 0 !important;
+  }
+  .gem-collection { grid-template-columns: 1fr 1fr !important; }
+  .personal-entry { width: min(100% - 32px, 342px); max-width: none; box-sizing: border-box; }
+}
+
+/* 入口胶囊共用同一套内部排版：图标 / 居中标题 / 箭头 */
+.entry-capsule {
+  display: grid !important;
+  grid-template-columns: 1.75rem minmax(0, 1fr) 1.75rem;
+  align-items: center;
+  justify-items: center;
+  column-gap: 0.35rem;
+}
+.entry-capsule > i {
+  font-family: var(--serif) !important;
+  font-style: normal !important;
+  font-weight: 400 !important;
+  font-size: 1.35rem !important;
+  line-height: 1 !important;
+  letter-spacing: 0 !important;
+}
+.menu-start.entry-capsule > i,
+.menu-start.entry-capsule > span:last-child {
+  color: #fff !important;
+}
+.menu-personal.entry-capsule > i,
+.menu-personal.entry-capsule > span:last-child,
+.personal-entry.entry-capsule > i,
+.personal-entry.entry-capsule > span:last-child {
+  color: var(--accent) !important;
+}
+.entry-capsule > span:first-of-type {
+  text-align: center;
+  font-family: var(--serif) !important;
+  font-size: 16px !important;
+  font-weight: 400 !important;
+  letter-spacing: 0.04em !important;
+  line-height: 1.2 !important;
+  white-space: nowrap;
+}
+.menu-start.entry-capsule > span:first-of-type { color: #fff !important; }
+.menu-personal.entry-capsule > span:first-of-type,
+.personal-entry.entry-capsule > span:first-of-type { color: #2a2340 !important; }
+.entry-capsule > span:last-child {
+  margin: 0 !important;
+  font-family: var(--serif) !important;
+  font-size: 16px !important;
+  font-weight: 400 !important;
+  letter-spacing: 0 !important;
+  line-height: 1 !important;
+}
+.personal-entry.entry-capsule {
+  width: min(100% - 32px, 342px);
+  height: 72px;
+  min-height: 72px;
+  margin-inline: auto;
+  padding: 0 24px !important;
+  border-radius: 40px;
+}
+.text-action { margin-left: 0; }
+@media (max-width: 480px) {
+  .text-action { margin-left: 0; white-space: normal; }
 }

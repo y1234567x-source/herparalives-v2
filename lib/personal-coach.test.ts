@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { creationSchema, issueSchema, situationGap } from "./personal-creation.ts";
-import { adaptPersonalPremise, demoProfile, groundProfile, isStockQuestion, normalizeCoachClarification, respondAsCoach } from "./personal-coach.ts";
+import { officialSampleBundle } from "../content/stories/official-sample.ts";
+import { adaptPersonalPremise, demoProfile, redactPlaces, sampleProfile, groundProfile, isStockQuestion, normalizeCoachClarification, respondAsCoach } from "./personal-coach.ts";
 import { sampleStory } from "../content/stories/sample.ts";
 
 test("a short note asks for length, and a long empty note names what is missing", () => {
@@ -72,9 +73,40 @@ test("a fixture about work adopts a heartbroken premise", () => {
     lifeNotes: { lifeStage: "", crossroads: "要不要再联系他", bonds: "", longing: "害怕自己回不去", unlived: "" },
     dialogue: [],
   });
-  assert.match(adapted.story.situation.who, /失恋/);
-  assert.match(adapted.story.situation.wants, /失去/);
-  assert.match(adapted.story.card.tagline + adapted.story.chapters[0].title + adapted.story.chapters[0].forks[0].scenes[0], /失恋/);
+  assert.equal(adapted.story.card.name, sampleStory.card.name);
+  assert.equal(adapted.story.chapters[0].title, sampleStory.chapters[0].title);
+  assert.match(adapted.story.chapters[0].forks[0].scenes[0], /失恋/);
+  assert.match(adapted.story.chapters[0].forks[0].scenes[0], /不是按这段处境新写的/);
+  assert.doesNotMatch(adapted.explorationTheme, /深圳|武汉/);
+});
+
+test("the official sample never splices her words into Zhou Wan's chapters", () => {
+  const before = officialSampleBundle.story.chapters[0].forks[0].scenes.join("\n");
+  const adapted = adaptPersonalPremise(officialSampleBundle, {
+    sourceSituation: "我在深圳做律师，周末要回武汉照顾父母。",
+    intention: "看清先试一次会失去什么",
+    originalQuestion: "我能不能先试一次，同时保住周末？",
+    explorationTheme: "在深圳和武汉之间做选择。",
+    lifeNotes: { lifeStage: "", crossroads: "", bonds: "", longing: "", unlived: "" },
+    dialogue: [],
+  });
+  assert.equal(adapted.story.chapters[0].forks[0].scenes.join("\n"), before);
+  assert.doesNotMatch(JSON.stringify(adapted.story.chapters), /律师|深圳|武汉/);
+  assert.match(adapted.originalQuestion, /周末/);
+  assert.doesNotMatch(adapted.explorationTheme, /深圳|武汉/);
+});
+
+test("the sample confirmation stays 周晚 even if she wrote another job", () => {
+  const profile = sampleProfile("我今年34岁，在深圳做律师，武汉的父母需要长期照护，我和合伙人之间还在犹豫。", {}, "moon");
+  assert.equal(profile.name, "周晚");
+  assert.equal(profile.occupation, "书店选书人");
+  assert.doesNotMatch(profile.situation + profile.occupation, /律师|陈映真/);
+  assert.match(profile.situation, /官方示例人物周晚/);
+  assert.equal(
+    redactPlaces("在深圳做律师已经六年，两人都在武汉。留在深圳冲这一年，武汉的父母需要长期照护"),
+    "做律师已经六年，父母需要长期照护。",
+  );
+  assert.doesNotMatch(redactPlaces("在深圳做律师已经六年，两人都在武汉。"), /在做|两人都在|留在冲/);
 });
 
 

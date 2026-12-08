@@ -46,7 +46,7 @@ const outward: Reflection = {
     explore: ["重复接触具体患者，还有没有某种形式能让她确认自己仍在做想做的事？"],
   },
   alternativePaths: { choiceId: "ch5b-expand", unchosenId: "ch5b-hold", chosenValue: "让筛查流程由更多人接着走。", unchosenValue: "维持门诊的熟悉感和当时能够承受的节奏。", hypothetical: "试行一个社区的带教交接。她保留一段门诊，用来自患者的反馈调整交给团队的流程。", prerequisite: "有愿意且有时间承担的同事，有可观察的筛查质量指标，也有暂停扩张的约定。" },
-  realLifeBridge: "原问题中的「值得」在这条路上有了两个可观察的标准：影响能不能延续，以及人还听不听得见那个最初想帮助的人。你可以留意哪一种反馈最能说明自己的投入有意义。",
+  realLifeBridge: "你想看清的那件事，在这条路上有了两个可观察的标准：影响能不能延续，以及人还听不听得见那个最初想帮助的人。你可以留意哪一种反馈最能说明自己的投入有意义。",
   reflectionPrompts: [
     { question: "如果工作扩大之后，只能固定保留一种与你服务的人直接接触的方式，你会选哪一种？你相信它能让你及时看见什么？", evidence: ["ch1a-quiet-ask", "ch5b-expand"] },
     { question: "导师的反馈具体指出了她可能失去什么。现实里，哪种反馈能帮助你验证方向？你会怎样邀请别人给出这种反馈？", evidence: ["ch4b-ask-how", "CH-4B:outcome"] },
