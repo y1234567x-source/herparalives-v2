@@ -140,9 +140,6 @@
 }
 @keyframes chapter-fade {
   0% {
-    opacity: 0;
-  }
-  12% {
     opacity: 1;
   }
   76% {

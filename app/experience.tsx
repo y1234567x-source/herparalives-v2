@@ -340,7 +340,7 @@ export default function Experience({ demo = false }: { demo?: boolean }) {
         />
       )}
       {view === "hall" && (
-        <StoryHall onStart={start} onRequestDraw={requestDraw} share={<ShareControls />} />
+        <StoryHall onStart={start} onRequestDraw={requestDraw} />
       )}
       {view === "situation" && <StoryOpening story={story} onStart={() => go("read")} />}
       {view === "read" && (
