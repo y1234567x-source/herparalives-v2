@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { DIMENSIONS, DIMENSION_INFO, type Dimension } from "@/lib/dimensions";
 import { journeyState } from "@/lib/journey";
 import type { Story, StoryOption } from "@/lib/story-schema";
@@ -10,7 +10,8 @@ export function StoryChapterIntro({ chapterIndex, title, journeyKey, paused }: {
 }) {
   const previousChapter = useRef<string>(undefined);
   const [intro, setIntro] = useState<{ chapterIndex: number; title: string }>();
-  useEffect(() => {
+  // Set the chapter curtain before paint so the reader text never flashes first.
+  useLayoutEffect(() => {
     if (chapterIndex === undefined || !title || paused || matchMedia("(prefers-reduced-motion: reduce)").matches) {
       setIntro(undefined);
       return;
