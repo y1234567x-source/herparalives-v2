@@ -92,7 +92,7 @@ export const sampleStory = storySchema.parse({
   aiAssisted: true,
   card: {
     name: "林遥",
-    portrait: "/images/linyao-tarot-silhouette.png",
+    portrait: "/images/story-portraits/lin-yao.webp",
     tagline: "给自己，留一扇窗",
     theme: "创作与生活",
     minutes: 15,

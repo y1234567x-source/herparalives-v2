@@ -60,6 +60,7 @@ export const radiusStory = storySchema.parse({
   },
   card: {
     name: "方敏",
+    portrait: "/images/story-portraits/fang-min.webp",
     tagline: "半径",
     theme: "独立生活与经济选择",
     minutes: 15,

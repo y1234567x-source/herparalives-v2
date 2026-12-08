@@ -50,6 +50,7 @@ export const acrossThePacificStory = storySchema.parse({
   },
   card: {
     name: "许知遥",
+    portrait: "/images/story-portraits/xu-zhiyao.webp",
     tagline: "隔着一个太平洋",
     theme: "家庭责任与个人边界",
     minutes: 15,
