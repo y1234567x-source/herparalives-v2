@@ -100,6 +100,7 @@ export const chenYingzhenHalfStory = storySchema.parse({
   },
   card: {
     name: "陈映真",
+    portrait: "/images/catalog/chen-yingzhen.webp",
     tagline: "她接住的那一半",
     theme: "女性专业身份与投入的取舍",
     minutes: 20,
