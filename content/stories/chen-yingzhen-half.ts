@@ -105,7 +105,7 @@ export const chenYingzhenHalfStory = storySchema.parse({
     theme: "女性专业身份与投入的取舍",
     minutes: 20,
     intensity: "中",
-    question: "在有限的时间与资源里，她决定先救谁？",
+    question: "当更大的影响面、临床现场和自己的时间互相争夺，她会先保住哪一样？",
   },
   person: {
     ageRange: "二十多岁至三十出头",
