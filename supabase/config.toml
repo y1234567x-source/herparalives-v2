@@ -1,0 +1,4 @@
+# This one sandbox provider webhook is authenticated by the upstream Alipay
+# RSA2 signature, not a Supabase user JWT. Keep JWT verification elsewhere.
+[functions.alipay-sandbox-notify]
+verify_jwt = false

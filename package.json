@@ -13,6 +13,7 @@
   "dependencies": {
     "@alicloud/dypnsapi20170525": "2.0.0",
     "@alicloud/openapi-core": "1.0.10",
+    "alipay-sdk": "4.14.0",
     "next": "15.5.28",
     "react": "19.1.1",
     "react-dom": "19.1.1",
